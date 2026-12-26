@@ -256,7 +256,7 @@ def _follow(kb, trace: Trace, parts: list[str], sources: list[Source], library, 
     if not rows and split:                               # on the page they share a line, in our table they do not
         report.steps.pop()                               # the words were read, but not into the right places
         return lost("2. Parsed", f"On the page these words stand on one line, but the stored table has them in different rows: "
-                    f'"{closest(next(iter(held.values())).text, parts)}"',
+                    f'"{closest(next((c for c in held.values() if c.revision_id in trace.revisions), next(iter(held.values()))).text, parts)}"',
                     "A cell was put in the wrong row while the table was read. Later steps cannot notice this: they compare the answer with "
                     "the stored text, and the stored text is what is wrong.", where(parser._table_cells),
                     "Run \"manage.py check FILE\" and compare the table with the page. Then correct how its cells are read.",
