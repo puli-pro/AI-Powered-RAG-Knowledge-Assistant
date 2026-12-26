@@ -43,7 +43,9 @@ def problem_with(claim: str, quote: str, chunk: Chunk, plans: dict[str, str], as
     plans: names of the plans in the documents. asked: the ones the question is about."""
     before = _text_before(quote, chunk.text)
     if before is None:
-        return "the quote is not in the passage"
+        words = plain(quote)
+        return ("the quote is too short to prove anything" if words and len(words.split()) < 3 and words in plain(chunk.text)
+                else "the quote is not in the passage")
     if NEGATION.search(re.split(r"[.!?;]\s", before)[-1]) and not NEGATION.search(plain(f"{claim} {quote}")):
         return 'the quote leaves out a "not"'
 

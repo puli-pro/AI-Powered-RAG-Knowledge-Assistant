@@ -46,8 +46,9 @@ Effective date: 2026-12-01
 | `.venv\Scripts\python manage.py list` | Shows every version: current, superseded or scheduled |
 | `.venv\Scripts\python manage.py remove ID` | Removes one version |
 | `.venv\Scripts\python manage.py reindex` | Applies new chunk or model settings |
+| `.venv\Scripts\python manage.py why --expect 'WORDS'` | Finds the step that made the last answer wrong. See [DEBUGGING.md](DEBUGGING.md) |
 
-Only one process can open the index at a time. Stop the app before using these commands.
+Only one process can open the index at a time. Stop the app before using these commands. `check`, `traces` and `why` also work while it is open.
 
 ### What it can read in a PDF
 
@@ -122,7 +123,7 @@ The questions and documents share one author and the sets are small, so this is 
 .venv\Scripts\python -m pytest
 ```
 
-The 151 tests use small files and a stand-in for the embedding service, so they need no key. To check the real Gemini service as well, with your key in `.env`:
+The 181 tests use small files and a stand-in for the embedding service, so they need no key. To check the real Gemini service as well, with your key in `.env`:
 
 ```powershell
 .venv\Scripts\python -m pytest -m live

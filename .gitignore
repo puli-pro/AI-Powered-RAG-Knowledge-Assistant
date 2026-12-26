@@ -7,4 +7,5 @@ __pycache__/
 data/parsed/
 data/storage/
 data/embeddings.sqlite3
+data/traces.jsonl
 RAG_Learning.docx

@@ -12,6 +12,7 @@ DATA_DIR = Path(os.getenv("BRANDSTORY_DATA") or ROOT / "data")   # override to t
 PARSED_DIR = DATA_DIR / "parsed"
 STORAGE_DIR = DATA_DIR / "storage"
 EMBEDDING_CACHE = DATA_DIR / "embeddings.sqlite3"
+TRACES = DATA_DIR / "traces.jsonl"       # what each step did for every question, for "manage.py why"
 ALLOWED_TYPES = {".pdf", ".txt", ".md"}
 MAX_FILE_BYTES = 25 * 1024 * 1024
 

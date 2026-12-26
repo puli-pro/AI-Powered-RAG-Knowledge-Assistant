@@ -70,7 +70,7 @@ def test_good_claim_gets_a_citation_and_both_notices(stocked):
 @pytest.mark.parametrize("claim, reason", [
     (("It costs $4,500.", "made-up-id", ROW), "not supplied"),
     (("It costs $4,500.", "| v2 |", "Growth Retainer is only $4,500 today"), "not in the passage"),
-    (("It costs $4,500.", "| v2 |", "$4,500"), "not in the passage"),
+    (("It costs $4,500.", "| v2 |", "$4,500"), "too short"),
     (("It costs $54,000 a year.", "| v2 |", ROW), "number"),
     (("The Growth Retainer costs $1,500.", "| v2 |", "Starter Retainer. Monthly price: $1,500."), "something else")])
 def test_bad_claims_are_dropped(stocked, claim, reason):

@@ -472,12 +472,13 @@ Qdrant's local mode locks its folder, and Streamlit re-runs the script on every 
 ```text
 brandstory-rag-assistant/
 ├── app.py                   # Streamlit screen
-├── manage.py                # check, add, list, remove, reindex
+├── manage.py                # check, add, list, remove, reindex, traces, why
 ├── requirements.txt         # pinned versions, Python 3.11
 ├── .env.example             # GEMINI_API_KEY only
 ├── .gitignore               # .env, data/parsed, data/storage
 ├── README.md                # setup, commands, limits
 ├── DESIGN.md                # the design on one page
+├── DEBUGGING.md             # how to find the cause of a wrong answer
 ├── ARCHITECTURE.md          # this file
 ├── data/
 │   ├── raw_docs/            # six synthetic demo documents
@@ -500,11 +501,14 @@ brandstory-rag-assistant/
 │   ├── ranking.py           # fusion, reranking, check 1
 │   ├── conflicts.py         # fact comparison and notices
 │   ├── verify.py            # check 3
-│   └── answer.py            # Gemini call, check 2, final answer
+│   ├── answer.py            # Gemini call, check 2, final answer
+│   ├── trace.py             # records what happened to each question
+│   └── diagnose.py          # finds the step that made an answer wrong
 └── tests/
     ├── test_parsing.py, test_layout.py, test_facts.py, test_indexing.py   # no API calls
     ├── test_live.py         # real Gemini API, run with -m live
     ├── test_ranking.py, test_answering.py, test_gemini.py, test_app.py, test_manage.py   # no API calls
+    ├── test_diagnose.py     # breaks one step at a time and checks which one is blamed
     ├── files/               # sample PDFs: two and three columns, LaTeX, a scan
     ├── eval_questions.json  # 38 questions, 22 held back in two rounds
     └── evaluate.py          # asks them with the real models
@@ -530,7 +534,7 @@ brandstory-rag-assistant/
 ## 8. Testing and evaluation
 
 ### 8.1 Rule tests, no API calls
-151 tests. Among the things they prove:
+181 tests. Among the things they prove:
 - v2 uploaded after v1: both are stored and v2 is current.
 - v1 uploaded after v2: v2 is still current.
 - A future-dated version does not become current early.

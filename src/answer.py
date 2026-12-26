@@ -59,6 +59,10 @@ class Answer:
     looked_back: bool = False    # the question was about an earlier version, so replaced ones were searched
     retrieval: Retrieval | None = None
     seconds: dict[str, float] = field(default_factory=dict)
+    # Kept so that a wrong answer can be investigated: see trace.py and diagnose.py.
+    sent: list[str] = field(default_factory=list)                    # chunk ids in the prompt: p1, p2...
+    prompt: str = ""
+    output: ModelOutput | None = None                                # the model's own reply, before any check
 
 
 class Generator(Gemini):
@@ -94,15 +98,17 @@ def ask(kb, reranker, generate, question: str, mode: str = "current", today=None
     try:
         found = retrieve(kb, reranker, question, "audit" if past else mode, today)
     except ServiceError as error:
-        return Answer("service_error", message=str(error))
+        return Answer("service_error", message=str(error), looked_back=past)
     seconds["search"] = time.perf_counter() - start
+
+    seen = {}                                              # what the model was sent and what it replied
 
     def refuse(stage, dropped=()):
         if found.degraded:                                 # half a search cannot show that something is missing
             return Answer("service_error", message=f"{found.degraded} Matching words alone did not find an answer.",
-                          retrieval=found, seconds=seconds)
+                          retrieval=found, seconds=seconds, looked_back=past, dropped=list(dropped), **seen)
         return Answer("insufficient_evidence", refusal_stage=stage, dropped=list(dropped),
-                      retrieval=found, seconds=seconds, looked_back=past)
+                      retrieval=found, seconds=seconds, looked_back=past, **seen)
 
     if not found.relevant:                                 # check 1: no model call at all
         return refuse("relevance")
@@ -116,12 +122,14 @@ def ask(kb, reranker, generate, question: str, mode: str = "current", today=None
     passages, notes = _context(asked_about(question, conflicts, entities), found, revisions, earlier)
     ids = {f"p{n}": chunk for n, chunk in enumerate(passages, start=1)}
 
+    seen = {"sent": [c.chunk_id for c in passages], "prompt": _prompt(question, ids, notes)}
+
     note("model", seconds)
     start = time.perf_counter()
     try:
-        output = generate(_prompt(question, ids, notes))
+        output = seen["output"] = generate(seen["prompt"])
     except ServiceError as error:
-        return Answer("service_error", message=str(error), retrieval=found, seconds=seconds)
+        return Answer("service_error", message=str(error), retrieval=found, seconds=seconds, looked_back=past, **seen)
     seconds["model"] = time.perf_counter() - start
     if not output.evidence_sufficient or not output.claims:   # check 2
         return refuse("sufficiency")
@@ -159,7 +167,7 @@ def ask(kb, reranker, generate, question: str, mode: str = "current", today=None
     status = "answered_with_conflict" if any(c.kind != "updated" for c in shown) else "answered"
     notices = list(dict.fromkeys(describe(c, revisions) for c in shown))
     return Answer(status, claims, notices, _cautions(claims, found.chunks, library.revisions), dropped=dropped,
-                  retrieval=found, seconds=seconds, looked_back=past)
+                  retrieval=found, seconds=seconds, looked_back=past, **seen)
 
 
 def _history(library, question: str) -> tuple[list[Conflict], list[Conflict]]:

@@ -10,6 +10,7 @@ from array import array
 from contextlib import closing
 from pathlib import Path
 
+import numpy as np
 from qdrant_client import QdrantClient, models
 from rank_bm25 import BM25Okapi
 
@@ -64,9 +65,16 @@ class GeminiEmbedder(Gemini):
     def embed_question(self, text: str) -> list[float]:
         return self._embed([text], "RETRIEVAL_QUERY")[0]
 
+    def known(self, text: str) -> list[float] | None:
+        """The vector of a passage if it was embedded before. Never asks the service."""
+        return next(iter(self.cache.get([self._key(text, "RETRIEVAL_DOCUMENT")]).values()), None)
+
+    def _key(self, text: str, task: str) -> str:
+        return hashlib.sha256(f"{self.name}|{self.dims}|{task}|{text}".encode()).hexdigest()
+
     def _embed(self, texts: list[str], task: str) -> list[list[float]]:
         """Asks the service only for texts it has not embedded before."""
-        keys = [hashlib.sha256(f"{self.name}|{self.dims}|{task}|{text}".encode()).hexdigest() for text in texts]
+        keys = [self._key(text, task) for text in texts]
         known = self.cache.get(keys)
         missing = {key: text for key, text in zip(keys, texts) if key not in known}
         if missing:
@@ -123,6 +131,16 @@ class VectorIndex:
             stored.update((p.payload["chunk_id"], p.payload["revision_id"]) for p in points)
             if offset is None:
                 return stored
+
+    def matches(self, chunk: Chunk) -> float | None:
+        """How well the stored vector agrees with one made from the chunk's text: 1.0 is the same.
+        None if that cannot be told without asking the embedding service."""
+        fresh = self.embedder.known(chunk.index_text)
+        found = self.client.retrieve(self.collection, [_point_id(chunk.chunk_id)], with_vectors=True)
+        if not fresh or not found:
+            return None
+        a, b = np.array(fresh), np.array(found[0].vector)
+        return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
 
     def delete(self, chunk_ids):
         if chunk_ids:

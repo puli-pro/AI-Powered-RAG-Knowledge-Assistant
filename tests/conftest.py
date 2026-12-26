@@ -4,6 +4,7 @@ import hashlib
 import pymupdf
 import pytest
 
+from src import config
 from src.ingest import KnowledgeBase
 from src.search import tokenize
 
@@ -28,6 +29,14 @@ class FakeEmbedder:
 
     def embed_question(self, text):
         return self._vector(text)
+
+    def known(self, text):
+        return self._vector(text)
+
+
+@pytest.fixture(autouse=True)
+def own_traces(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "TRACES", tmp_path / "traces.jsonl")       # tests never write to the real record
 
 
 @pytest.fixture

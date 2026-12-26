@@ -11,6 +11,7 @@ from src.ingest import Describer, DocumentError, KnowledgeBase, NeedsConfirmatio
 from src.ranking import Reranker
 from src.schemas import Identity
 from src.search import ServiceError
+from src.trace import record, save
 
 st.set_page_config(page_title="Ask the documents", page_icon="📎", layout="wide")
 
@@ -510,6 +511,13 @@ def inspector(answer):
             "Used": "yes" if h.kept else "", "Passage": place(found, h.chunk_id),
             "Vec #": h.dense_rank, "Sim.": h.dense_score, "Key #": h.bm25_rank, "Fused": h.rrf, "Rerank": h.rerank})
     st.markdown(grid(rows), unsafe_allow_html=True)
+    if answer.prompt:
+        with st.expander("Exact text sent to the model"):
+            st.code(answer.prompt, language=None, wrap_lines=True)
+    if answer.output:
+        with st.expander("The model's own reply, before the checks"):
+            st.code(answer.output.model_dump_json(indent=2), language="json", wrap_lines=True)
+    st.caption("Is this answer wrong? Run `manage.py why --expect 'words from the right answer'` to find the step that caused it.")
 
 
 # ---------- Documents ----------
@@ -779,6 +787,7 @@ def ask_page():
                 else:
                     slot.empty()
                     history.append((question, answer))
+                    save(record(question, answer, mode))
                     st.session_state.view = None
                     answer_panel(kb, answer, False)
                     st.iframe(SCROLL, height=1)          # scrolls the new question into view
