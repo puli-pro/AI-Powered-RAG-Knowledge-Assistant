@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+data/parsed/
+data/storage/
+data/embeddings.sqlite3
+RAG_Learning.docx

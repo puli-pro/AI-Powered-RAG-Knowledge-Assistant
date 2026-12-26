@@ -1,0 +1,17 @@
+[theme]
+base = "light"
+primaryColor = "#2B4ACB"
+backgroundColor = "#F3F5FB"
+secondaryBackgroundColor = "#E6EBF7"
+textColor = "#121B33"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+headless = true
+address = "localhost"      # this computer only; remove to serve other machines, behind a login
+maxUploadSize = 25

@@ -1,0 +1,15 @@
+pymupdf
+ftfy
+rapidocr
+onnxruntime
+numpy
+qdrant-client
+rank-bm25
+transformers
+torch
+tokenizers
+huggingface-hub
+google-genai
+streamlit
+pydantic
+python-dotenv

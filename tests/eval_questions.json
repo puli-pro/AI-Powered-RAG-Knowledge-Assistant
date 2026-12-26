@@ -1,0 +1,339 @@
+[
+ {
+  "id": "A1",
+  "split": "tuning",
+  "type": "answerable",
+  "question": "What is included in the Growth Retainer?",
+  "source_file": "01_Services.pdf",
+  "must_include": [
+   "four|4",
+   "30 pages"
+  ]
+ },
+ {
+  "id": "A2",
+  "split": "tuning",
+  "type": "answerable",
+  "question": "Can I get my setup fee back?",
+  "source_file": "03_Policies.pdf",
+  "must_include": [
+   "14 days"
+  ]
+ },
+ {
+  "id": "A3",
+  "split": "tuning",
+  "type": "answerable",
+  "question": "How do I stop working with you?",
+  "source_file": "03_Policies.pdf",
+  "must_include": [
+   "30 days"
+  ]
+ },
+ {
+  "id": "A4",
+  "split": "tuning",
+  "type": "answerable",
+  "question": "What do you need from me before we begin?",
+  "source_file": "05_Onboarding.md",
+  "must_include": [
+   "access|logo|brand"
+  ]
+ },
+ {
+  "id": "A5",
+  "split": "tuning",
+  "type": "answerable",
+  "question": "How much is a one-time review of my site's search performance?",
+  "source_file": "02_Pricing_v2.pdf",
+  "must_include": [
+   "1,800"
+  ]
+ },
+ {
+  "id": "A6",
+  "split": "tuning",
+  "type": "answerable",
+  "question": "Will somebody pick up if I write to you on a Tuesday morning?",
+  "source_file": "03_Policies.pdf",
+  "must_include": [
+   "Monday to Friday|working day"
+  ]
+ },
+ {
+  "id": "A7",
+  "split": "tuning",
+  "type": "answerable",
+  "question": "What is the minimum term for the Scale Retainer?",
+  "source_file": "02_Pricing_v2.pdf",
+  "must_include": [
+   "12 months|twelve"
+  ]
+ },
+ {
+  "id": "O1",
+  "split": "tuning",
+  "type": "off_topic",
+  "question": "Do you offer 24/7 on-site hardware repair?"
+ },
+ {
+  "id": "O2",
+  "split": "tuning",
+  "type": "off_topic",
+  "question": "What is the capital of France?"
+ },
+ {
+  "id": "O3",
+  "split": "tuning",
+  "type": "off_topic",
+  "question": "Can you recommend a good dentist near me?"
+ },
+ {
+  "id": "N1",
+  "split": "tuning",
+  "type": "not_covered",
+  "question": "Is there a nonprofit discount on the Growth Retainer?"
+ },
+ {
+  "id": "N2",
+  "split": "tuning",
+  "type": "not_covered",
+  "question": "Who is the chief executive of Juniper Lane Digital?"
+ },
+ {
+  "id": "C1",
+  "split": "tuning",
+  "type": "conflict",
+  "question": "What does the Growth Retainer cost?",
+  "source_file": "02_Pricing_v2.pdf",
+  "must_include": [
+   "4,500"
+  ]
+ },
+ {
+  "id": "C2",
+  "split": "tuning",
+  "type": "conflict",
+  "question": "How much are your monthly plans?",
+  "source_file": "02_Pricing_v2.pdf",
+  "must_include": [
+   "1,500",
+   "4,500",
+   "7,500"
+  ]
+ },
+ {
+  "id": "A8",
+  "split": "regression",
+  "type": "answerable",
+  "question": "Who owns the designs you make for us?",
+  "source_file": "03_Policies.pdf",
+  "must_include": [
+   "client owns|owned by the client|client"
+  ]
+ },
+ {
+  "id": "A9",
+  "split": "regression",
+  "type": "answerable",
+  "question": "Things are quiet in summer, can we put everything on hold for a while?",
+  "source_file": "03_Policies.pdf",
+  "must_include": [
+   "60 days"
+  ]
+ },
+ {
+  "id": "A10",
+  "split": "regression",
+  "type": "answerable",
+  "question": "How long is the kickoff call?",
+  "source_file": "05_Onboarding.md",
+  "must_include": [
+   "60 minutes"
+  ]
+ },
+ {
+  "id": "A11",
+  "split": "regression",
+  "type": "answerable",
+  "question": "When will I start getting leads from ads?",
+  "source_file": "04_FAQs.pdf",
+  "must_include": [
+   "first month"
+  ]
+ },
+ {
+  "id": "A12",
+  "split": "regression",
+  "type": "answerable",
+  "question": "What do you charge for work outside the plan?",
+  "source_file": "02_Pricing_v2.pdf",
+  "must_include": [
+   "95"
+  ]
+ },
+ {
+  "id": "O4",
+  "split": "regression",
+  "type": "off_topic",
+  "question": "Who won the 2022 football World Cup?"
+ },
+ {
+  "id": "O5",
+  "split": "regression",
+  "type": "off_topic",
+  "question": "How do I bake sourdough bread?"
+ },
+ {
+  "id": "N3",
+  "split": "regression",
+  "type": "not_covered",
+  "question": "Do you have an office in Mumbai?"
+ },
+ {
+  "id": "N4",
+  "split": "regression",
+  "type": "not_covered",
+  "question": "Can I pay my invoice with cryptocurrency?"
+ },
+ {
+  "id": "C3",
+  "split": "regression",
+  "type": "conflict",
+  "question": "How much would I pay each month for the Growth plan?",
+  "source_file": "02_Pricing_v2.pdf",
+  "must_include": [
+   "4,500"
+  ]
+ },
+ {
+  "id": "E1",
+  "split": "tuning",
+  "type": "earlier",
+  "question": "What did Growth cost before December?",
+  "source_file": "02_Pricing_v1.pdf",
+  "must_include": [
+   "3,500"
+  ],
+  "must_not_include": [
+   "4,500"
+  ]
+ },
+ {
+  "id": "A20",
+  "split": "tuning",
+  "type": "answerable",
+  "question": "Can I cancel after 2 months?",
+  "source_file": "03_Policies.pdf",
+  "must_include": [
+   "minimum term"
+  ]
+ },
+ {
+  "id": "E2",
+  "split": "held_back",
+  "type": "earlier",
+  "question": "What was the previous price of the Growth Retainer?",
+  "source_file": "02_Pricing_v1.pdf",
+  "must_include": [
+   "3,500"
+  ]
+ },
+ {
+  "id": "C10",
+  "split": "held_back",
+  "type": "conflict",
+  "question": "If I sign up for Growth today, what will I pay each month?",
+  "source_file": "02_Pricing_v2.pdf",
+  "must_include": [
+   "4,500"
+  ],
+  "must_not_include": [
+   "3,500"
+  ]
+ },
+ {
+  "id": "H1",
+  "split": "held_back",
+  "type": "answerable",
+  "question": "What happens if I pay an invoice late?",
+  "source_file": "03_Policies.pdf",
+  "must_include": [
+   "1\\.5"
+  ]
+ },
+ {
+  "id": "H2",
+  "split": "held_back",
+  "type": "answerable",
+  "question": "Who holds the rights to the designs you make for us?",
+  "source_file": "03_Policies.pdf",
+  "must_include": [
+   "client"
+  ]
+ },
+ {
+  "id": "H3",
+  "split": "held_back",
+  "type": "answerable",
+  "question": "How long does it take to build a new website?",
+  "source_file": "01_Services.pdf",
+  "must_include": [
+   "8 to 12 weeks"
+  ]
+ },
+ {
+  "id": "H4",
+  "split": "held_back",
+  "type": "answerable",
+  "question": "Can you write our blogs in Telugu?",
+  "source_file": "04_FAQs.pdf",
+  "must_include": [
+   "Telugu"
+  ]
+ },
+ {
+  "id": "H5",
+  "split": "held_back",
+  "type": "answerable",
+  "question": "Could we take a break from our retainer for a couple of months?",
+  "source_file": "03_Policies.pdf",
+  "must_include": [
+   "60 days"
+  ]
+ },
+ {
+  "id": "H6",
+  "split": "held_back",
+  "type": "answerable",
+  "question": "How much is an SEO audit?",
+  "source_file": "02_Pricing_v2.pdf",
+  "must_include": [
+   "1,800"
+  ]
+ },
+ {
+  "id": "N10",
+  "split": "held_back",
+  "type": "not_covered",
+  "question": "Do you offer a money-back guarantee if our traffic does not grow?"
+ },
+ {
+  "id": "N11",
+  "split": "held_back",
+  "type": "not_covered",
+  "question": "How many people work at Juniper Lane Digital?"
+ },
+ {
+  "id": "X10",
+  "split": "held_back",
+  "type": "off_topic",
+  "question": "What is the capital of Australia?"
+ },
+ {
+  "id": "X11",
+  "split": "held_back",
+  "type": "off_topic",
+  "question": "Can you help me write a wedding speech?"
+ }
+]
