@@ -57,7 +57,10 @@ Only one process can open the index at a time. Stop the app before using these c
 | One, two or three columns | Read down each column. Titles and tables across the page stay in place |
 | Tables, with or without lines | Each row keeps its column names. Captions and notes stay with the table |
 | Links | The address is kept beside the words that carried it |
-| Pictures and charts | The caption and any words inside are searched. A description of the picture is optional and sends it to Gemini |
+| Bar charts | Each name is joined to the value printed on its bar: "Q3. Value in the chart: 83%." |
+| Merged cells | A name that spans several rows is repeated in each of them |
+| Headers and footers | Lines that repeat on every page are removed. If one holds something found nowhere else, such as a phone number, it is kept once |
+| Pictures and other charts | The caption and any words inside are searched. A description of the picture is optional and sends it to Gemini |
 | Footnote marks | Kept apart, so `$4,500¹` does not become `$4,5001` |
 | Scanned pages | Turned, straightened and read on this computer, about 3 to 10 seconds a page, 40 pages at most |
 
@@ -86,7 +89,8 @@ Start the app, then:
 | Step | What to expect |
 | :--- | :--- |
 | Ask "What is included in the Growth Retainer?" and open a source | An answer with the quoted words marked |
-| Ask "Do you offer 24/7 on-site hardware repair?" | A refusal. The model is not called |
+| Ask "Do you offer 24/7 on-site hardware repair?" | A refusal. The nearest pages were read and do not answer it |
+| Ask "What is the capital of France?" | A refusal in code. The model is not called |
 | Ask "Is there a nonprofit discount on the Growth Retainer?" | A refusal, because the pages found do not answer it |
 | Ask "What does the Growth Retainer cost?" | $3,500 |
 | Upload `02_Pricing_v2.pdf` on the Documents page and ask again | $4,500, a note about the update, and a warning that the FAQ is out of date |
@@ -96,21 +100,22 @@ To rehearse again, remove pricing version 2 on the Documents page.
 
 ## Evaluation
 
-38 questions with known answers, asked with the real models. The held-back sets were written before their results were seen and were not used to choose any setting.
+62 questions with known answers, asked with the real models on 26 December 2026: 38 about the demo documents and 24 about a leaflet of another kind.
 
-| Measure | Tuning, 16 questions | Earlier held-back set, 10 | New held-back set, 12 |
-| :--- | :--- | :--- | :--- |
-| Right source in the 5 passages | 11 of 11 | 6 of 6 | 8 of 8 |
-| Correct answers | 10 of 11 | 6 of 6 | 8 of 8 |
-| Wrongly refused | 1 of 11 | 0 of 6 | 0 of 8 |
-| Correctly refused | 5 of 5 | 4 of 4 | 4 of 4 |
-| Conflicts reported | 2 of 2 | 1 of 1 | 1 of 1 |
-| Median time for an answer | 2.3 s | 2.3 s | 2.8 s |
+| Measure | Tuning, 16 questions | Earlier held-back set, 10 | Later held-back set, 12 | Insurance leaflet, 24 |
+| :--- | :--- | :--- | :--- | :--- |
+| Right source in the 5 passages | 11 of 11 | 6 of 6 | 8 of 8 | 17 of 17 |
+| Correct answers | 9 of 11 | 6 of 6 | 8 of 8 | 14 of 17 |
+| Wrongly refused | 1 of 11 | 0 of 6 | 0 of 8 | 3 of 17 |
+| Correctly refused | 5 of 5 | 4 of 4 | 4 of 4 | 7 of 7 |
+| Conflicts reported | 2 of 2 | 1 of 1 | 1 of 1 | none in it |
+| Median time for an answer | 1.6 s | 1.9 s | 1.6 s | 1.3 s |
 
-- The miss is "Can I cancel after 2 months?". The right policy is found, but the model refuses because the answer depends on the plan. The screen names the nearest page so the reader can check.
-- In the new held-back set, one answer was first marked wrong because the expected wording was too strict ("pause" against "paused"). The answer was right, so the expectation was corrected.
-- The table is from 25 December 2026. All 38 were asked again on 26 December, after scan reading and one new answer rule were added. The free daily limit stopped 13 of them. The other 25 were all correct, including the whole new held-back set.
-- Two of its questions were stopped by the free daily limit and asked again later. Three answers used keyword search alone for the same reason, and were correct. The slowest answer took 32 seconds, while the service was refusing requests.
+- **Demo documents: 36 of 38.** "Can I cancel after 2 months?" is refused although the right policy is found, because the answer depends on the plan. "Will somebody pick up on a Tuesday morning?" is answered rightly, but the expected answer also names the opening days, so it counts as a miss.
+- **The leaflet** (`tests/files/health_leaflet.pdf`) is a different kind of document, with a chart, a scanned page, merged table cells and a phone number only in the footer. The right passage was found every time. The model still refused three questions. Asked again, it answered two of them and refused "What is the most you pay if I stay in hospital on Silver?" once more. A stronger answer model is the next thing to try.
+- No answer in any set was wrong or invented.
+- Two questions met the per-minute limit and were asked again.
+- The leaflet helped to choose the relevance cutoff, so its result is not an independent test. The two held-back sets were written before their results were seen, but they have now been run more than once.
 
 The questions and documents share one author and the sets are small, so this is a sanity check, not a guarantee. To repeat it: `.venv\Scripts\python tests\evaluate.py tuning`. Add `--retry` to ask again only what a service limit stopped.
 
@@ -123,7 +128,7 @@ The questions and documents share one author and the sets are small, so this is 
 .venv\Scripts\python -m pytest
 ```
 
-The 181 tests use small files and a stand-in for the embedding service, so they need no key. To check the real Gemini service as well, with your key in `.env`:
+The 190 tests use small files and a stand-in for the embedding service, so they need no key. To check the real Gemini service as well, with your key in `.env`:
 
 ```powershell
 .venv\Scripts\python -m pytest -m live
@@ -132,14 +137,15 @@ The 181 tests use small files and a stand-in for the embedding service, so they 
 ## Known limits
 
 - Reading a scan can go wrong on handwriting, faint print and very small type. Check names and numbers in the preview when you add the file. A scan cannot contain the address behind a link, only printed ones.
-- A table without lines is recognised when its cells line up in at least three rows. Merged cells, and two columns of long sentences, can still be read as ordinary text.
-- Values are read from a chart only if they are printed on it. Slides with several boxes side by side can be read out of order.
+- A table without lines is recognised when its cells line up in at least three rows. A merged first column is filled down in tables with drawn lines, but not in scans or tables without lines. Two columns of long sentences can still be read as ordinary text.
+- A bar chart becomes rows of name and value if every bar has both printed beside it. For other charts, only the printed words are searched, without knowing which value belongs to which name. Slides with several boxes side by side can be read out of order.
 - Conflicts are found for prices, setup fees, minimum terms and refund windows. Other disagreements are not detected.
 - Checks prove that words, numbers and units are in the source. They cannot prove the model understood it, so read the quoted source for anything important.
 - The free Gemini tier limits requests per minute and per day. Vectors are cached, so no text is embedded twice. If search by meaning is unavailable, the app searches by keywords, says so, and never claims that something is missing from the documents.
 - The model sometimes refuses a question whose answer depends on another detail, such as "Can I cancel after 2 months?" The screen then names the nearest page.
 - There is no sign-in. The app only accepts connections from the computer it runs on. Add a login before sharing it.
-- The relevance cutoffs were tuned on the demo documents. Tune them again for a different set.
+- The model can refuse a question that its passages answer, and answer it on the next try. A refusal never means that the documents were proved to be silent.
+- The relevance cutoffs were set on the demo documents and one leaflet. Check them again for a very different set.
 
 ## Credits
 

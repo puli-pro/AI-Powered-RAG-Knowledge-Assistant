@@ -17,6 +17,7 @@ from tests.test_answering import GOOD, PRICE, ROW, FlatReranker, says
 
 TODAY = date(2026, 12, 25)
 WANTED = "Growth; $4,500"
+DROP = parser._drop_repeated_lines
 
 
 @pytest.fixture
@@ -90,7 +91,10 @@ def lines(doc_id="handbook"):
     return [(60 + 14 * n, 10, text) for n, text in enumerate(header(doc_id).strip().split("\n"))]
 
 
-def test_a_repeated_margin_line_is_blamed_on_the_right_function(desk):
+def test_a_repeated_margin_line_is_blamed_on_the_right_function(desk, monkeypatch):
+    monkeypatch.setattr(parser, "_drop_repeated_lines", lossy := lambda pages, known="": [
+        [i for i in items if not i.get("edge")] for items in pages])       # a version that keeps no copy
+    lossy.__wrapped__ = DROP
     footer = (825, 8, "Support hotline 555 0100")
     pages = [[*(lines() if n == 0 else []), (300, 11, f"Body text about subject {n} for the reader."), footer] for n in range(4)]
     desk.add(pdf(pages), "handbook.pdf")
@@ -231,7 +235,7 @@ def test_a_table_value_read_into_the_wrong_row_is_noticed(desk, monkeypatch):
     desk.add(pdf([lines("rate-card")], table_on=1), "card.pdf")
     said = ("The Growth Retainer costs $7,000.", "Growth Retainer", "Growth Retainer. Monthly price: $7,000.")
     report = desk.why(says(said), "Growth Retainer; $3,500")
-    assert "not on the same line" in report.sources[0]["check"]
+    assert "beside the name of another row" in report.sources[0]["check"]
     assert report.cause.step == "2. Parsed" and "_table_cells" in report.cause.code     # not the model, which read what it was given
     assert [s.name for s in report.steps].count("2. Parsed") == 1
 

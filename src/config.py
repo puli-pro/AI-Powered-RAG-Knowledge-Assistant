@@ -44,9 +44,10 @@ RRF_K = 60
 RERANK_LIMIT = 20            # best of the merged list, scored by the reranker (the slowest local step)
 MAX_PASSAGES = 5             # sent to the model
 QUESTION_TOKENS = 100
-# Check 1 refuses only when BOTH scores are below these. Set from the tuning questions in
-# tests/eval_questions.json: halfway between the lowest valid and the highest off-topic score.
-DENSE_CUTOFF = 0.65          # embedding similarity
+# Check 1 refuses only when BOTH scores are below these. Refusing a good question loses the answer,
+# while letting a bad one through costs one model call and check 2 still refuses it. So the first
+# limit stays under every valid question measured on three sets of documents. See ARCHITECTURE.md 5.3.
+DENSE_CUTOFF = 0.60          # embedding similarity
 RERANK_CUTOFF = -10.7        # raw reranker score, not squeezed to 0-1
 
 # Answering

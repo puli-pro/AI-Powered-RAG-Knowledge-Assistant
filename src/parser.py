@@ -148,7 +148,7 @@ def _parse_pdf(data: bytes, file_name: str, progress):
     if used:
         texts = {first_lines[i] for i in used}
         pages[0] = [i for i in pages[0] if i["kind"] != "line" or i["text"] not in texts]
-    blocks, figures = _pdf_blocks(_drop_repeated_lines(pages), scanned)
+    blocks, figures = _pdf_blocks(_drop_repeated_lines(pages, " ".join(first_lines[i] for i in used)), scanned)
     return blocks, found, {"scanned": scanned, "unread": unread, "figures": figures}
 
 
@@ -321,6 +321,9 @@ def _read_page(page, logos=frozenset()) -> list[dict]:
         if len(rows) >= 2 and len(rows[0]) >= 2:
             tables.append({"kind": "table", "rows": rows, "box": pymupdf.Rect(table.bbox), "header": True})
     segments = [s for s in _segments(text_blocks) if not any(layout.inside(s["box"], t["box"]) for t in tables)]
+    charts = layout.bar_charts(_filled_boxes(page), segments)
+    named = [s for chart in charts for s in chart.pop("used")]
+    segments = [s for s in segments if not any(s is other for other in named)]
     starts = layout.gutters(segments, page.rect.width)
     tables += layout.open_tables(segments, starts)
 
@@ -339,12 +342,14 @@ def _read_page(page, logos=frozenset()) -> list[dict]:
                 "edge": box.y1 < height * 0.08 or box.y0 > height * 0.92,
             })
     items = [i for i in _join_same_row(items, starts) if i["text"]]
-    items = [i for i in items if not _is_page_number(i, page.number + 1, items)]
+    items = [i for i in items if not _is_page_number(i, page.number + 1, items) and not _only_holds(i, named)]
     figures = _read_figures(page, logos, tables, items)
     for figure in figures:
         within = [i for i in items if layout.inside(i["box"], figure["box"])]
         items = [i for i in items if not any(i is other for other in within)]
-        figure |= _figure(page, figure["box"], "\n".join(i["text"] for i in within) or _words_in(page, figure["box"]))
+        figure |= _figure(page, figure["box"], "\n".join(i["text"] for i in within)
+                          or ("" if any(figure["box"].intersects(c["box"]) for c in charts) else _words_in(page, figure["box"])))
+    tables += charts
     _add_links(page, items, tables, figures)
     if starts and layout.jumbled(items, starts):
         items = layout.reading_order(items, starts)
@@ -353,6 +358,22 @@ def _read_page(page, logos=frozenset()) -> list[dict]:
     for thing in tables + figures:
         items.insert(_position(thing["box"], items), thing)
     return layout.attach(items)
+
+
+def _filled_boxes(page) -> list[pymupdf.Rect]:
+    """Every filled rectangle. One drawing can hold several, such as all the bars of a chart."""
+    boxes = []
+    for drawing in page.get_drawings():
+        if drawing.get("fill") is not None:
+            parts = [pymupdf.Rect(part[1]) for part in drawing["items"] if part[0] == "re"]
+            boxes += parts or [pymupdf.Rect(drawing["rect"])]
+    return boxes
+
+
+def _only_holds(item: dict, segments: list[dict]) -> bool:
+    """Is this line made of nothing but these segments? Then they are already kept elsewhere."""
+    mine = sorted((s for s in segments if layout.inside(s["box"], item["box"])), key=lambda s: s["box"].x0)
+    return bool(mine) and "".join("".join(s["text"] for s in mine).split()) == "".join(item["text"].split())
 
 
 def _segments(text_blocks: list[dict]) -> list[dict]:
@@ -472,14 +493,21 @@ def _table_cells(table, spans: list[dict]) -> list[list[str | None]]:
     extracted = table.extract()
     if len(extracted) != len(table.rows):
         return extracted
-    result = []
+    result, above = [], {}                               # above: the last cell of each column that has its own box
     for row, texts in zip(table.rows, extracted):
         boxes = [pymupdf.Rect(cell) if cell else None for cell in row.cells]
         owned = [[s for s in spans if box and box.x0 - 1 <= s["bbox"][0] < box.x1 - 1
                   and box.y0 <= (s["bbox"][1] + s["bbox"][3]) / 2 <= box.y1] for box in boxes]
         overflows = any(box and s["bbox"][2] > box.x1 and (after is None or any(_same_line(s, o) for o in after))
                         for box, mine, after in zip(boxes, owned, [*owned[1:], None]) for s in mine)
-        result.append([" ".join(s["text"].strip() for s in mine) for mine in owned] if overflows else texts)
+        cells = [" ".join(s["text"].strip() for s in mine) for mine in owned] if overflows else list(texts)
+        own = [box for box in boxes if box]
+        for n, box in enumerate(boxes):
+            if box:
+                above[n] = (box, cells[n], bool(result))
+            elif n in above and above[n][2] and own and above[n][0].y1 > (own[0].y0 + own[0].y1) / 2:
+                cells[n] = above[n][1]                   # a merged cell belongs to every row it spans
+        result.append(cells)
     return result
 
 
@@ -505,7 +533,9 @@ def _join_same_row(items: list[dict], starts: list[float]) -> list[dict]:
     return joined
 
 
-def _drop_repeated_lines(pages: list[list[dict]]) -> list[list[dict]]:
+def _drop_repeated_lines(pages: list[list[dict]], known: str = "") -> list[list[dict]]:
+    """Removes headers and footers that repeat. The first copy stays, marked, if it says something
+    found nowhere else, such as a phone number. known: words already kept as the document's identity."""
     if len(pages) < config.REPEAT_MIN_PAGES:
         return pages
 
@@ -517,14 +547,31 @@ def _drop_repeated_lines(pages: list[list[dict]]) -> list[list[dict]]:
 
     counts = Counter(k for items in pages for k in {key(i) for i in outer(items)})
     repeated = {k for k, n in counts.items() if n >= config.REPEAT_SHARE * len(pages)}
-    result = []
-    for items in pages:
-        drop = {id(i) for i in outer(items) if key(i) in repeated}
-        result.append([i for i in items if id(i) not in drop])
-    return result
+    margin = [i for items in pages for i in outer(items) if key(i) in repeated]
+    drop = {id(i) for i in margin}
+
+    def words(text):
+        return set(re.findall(r"\w+", text.lower()))
+
+    seen = words(known) | {"page", "of", str(len(pages))}
+    for item in (i for items in pages for i in items if id(i) not in drop):
+        seen |= words(" ".join(cell for row in item["rows"] for cell in row) if item["kind"] == "table" else item["text"])
+    keep = set()
+    for name in dict.fromkeys(key(i) for i in margin):
+        copies = [i for i in margin if key(i) == name]
+        always = set.intersection(*(words(i["text"]) for i in copies))       # a page counter changes, a fact does not
+        fresh = always - seen
+        if len(fresh) > 2 or any(re.search(r"\d", word) for word in fresh) or "@" in name and fresh:
+            copies[0]["text"] = " ".join(w for w in copies[0]["text"].split() if words(w) <= always)
+            copies[0]["margin"] = True
+            keep.add(id(copies[0]))
+            seen |= always
+    return [[i for i in items if id(i) not in drop or id(i) in keep] for items in pages]
 
 
 def _pdf_blocks(pages: list[list[dict]], scanned=()) -> tuple[list[Block], dict[int, bytes]]:
+    margins = [(n, i["text"]) for n, items in enumerate(pages, start=1) for i in items if i.get("margin")]
+    pages = [[i for i in items if not i.get("margin")] for items in pages]
     sizes = Counter()
     for items in pages:
         for item in items:
@@ -592,6 +639,8 @@ def _pdf_blocks(pages: list[list[dict]], scanned=()) -> tuple[list[Block], dict[
             last = item
         flush()
     blocks = _finish_sentences(result.finish())
+    blocks += [Block(kind="text", page=n, section="Header and footer", text=text, origin="scan" if n in scanned else "")
+               for n, text in margins]
     return blocks, {n: pictures[id(b)] for n, b in enumerate(blocks) if id(b) in pictures}
 
 

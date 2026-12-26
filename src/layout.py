@@ -11,6 +11,7 @@ import pymupdf
 PROSE_WORDS = 4                  # a run this long is a sentence, not a table cell or a label
 CELL_WORDS = 5                   # two columns with cells usually this long are text side by side
 NUMBER = re.compile(r"\d")
+CHART_VALUE = "Value in the chart"     # our own words, the column name of a bar chart
 MARKER = re.compile(r"^(?:[-*•‣▪◦–]|\(?\w{1,3}[.)])$")          # "1." or a bullet
 CAPTION = re.compile(r"^(?P<kind>table|tab|figure|fig|chart|exhibit|image)\b\.?\s*(?:\d+|[A-Z]\b|[IVX]+\b)"
                      r"(?:[.\-]\d+)*\s*(?P<mark>[:.\-–—|])?\s*(?P<rest>.*)", re.I | re.S)
@@ -75,6 +76,57 @@ def jumbled(items: list[dict], starts: list[float]) -> bool:
         sides = [column(i["box"], starts) for i in order if not spans(i["box"], starts)]
         return sum(a != b for a, b in zip(sides, sides[1:]))
     return hops(items) > 2 * hops(reading_order(items, starts)) + 2
+
+
+# ---------- Bar charts ----------
+
+def bar_charts(boxes: list, segments: list[dict]) -> list[dict]:
+    """Joins the name under each bar to the number printed on it: "Q3" and "83%" mean nothing apart.
+    A chart counts only if every bar has one name and one number of its own. If not, its words stay as they were."""
+    charts = []
+    for upright in (True, False):
+        def turned(box):             # a sideways chart is an upright one with x and y exchanged
+            return pymupdf.Rect(box) if upright else pymupdf.Rect(-box.y1, -box.x1, -box.y0, -box.x0)
+
+        rows = []                    # bars that stand on one line and are equally wide
+        for box in sorted((turned(b) for b in boxes if b.width > 2 and b.height > 2), key=lambda b: b.x0):
+            for row in rows:
+                if abs(row[0].y1 - box.y1) < 1.5 and abs(row[0].width - box.width) < 0.1 * box.width and box.x0 >= row[-1].x1 - 0.5:
+                    row.append(box)
+                    break
+            else:
+                rows.append([box])
+        nearby = [(turned(s["box"]), s) for s in segments]
+        for bars in rows:
+            if len(bars) < 3 or max(b.height for b in bars) - min(b.height for b in bars) < 3:
+                continue
+            found = [_bar(bar, nearby, upright) for bar in bars]
+            used = [s for pair in found if pair for s in pair]
+            if all(found) and len({id(s) for s in used}) == 2 * len(bars):
+                box = pymupdf.Rect(used[0]["box"])
+                for other in [s["box"] for s in used] + [turned(b) for b in bars]:
+                    box |= other
+                order = found if upright else found[::-1]              # top to bottom
+                charts.append({"kind": "table", "header": True, "box": box, "used": used,
+                               "rows": [["", CHART_VALUE], *([name["text"], value["text"]] for name, value in order)]})
+    return charts
+
+
+def _bar(bar, nearby: list[tuple], upright: bool):
+    """The name just below a bar and the number at its top, or None."""
+    names, values = [], []
+    for box, segment in nearby:
+        across = (box.x0 + box.x1) / 2
+        if not bar.x0 - 0.3 * bar.width <= across <= bar.x1 + 0.3 * bar.width:
+            continue
+        size, up = segment["size"], (box.y0 + box.y1) / 2
+        if -2 <= box.y0 - bar.y1 <= (2 * size + 4 if upright else 150):      # names beside sideways bars start in one column
+            names.append((box.y0, segment))
+        elif NUMBER.search(segment["text"]) and words(segment) <= 2 and bar.y0 - 2 * size - (0 if upright else 40) <= up <= bar.y1:
+            values.append((abs(up - bar.y0), segment))
+    if not names or not values:
+        return None
+    return min(names, key=lambda n: n[0])[1], min(values, key=lambda v: v[0])[1]
 
 
 # ---------- Tables without lines ----------

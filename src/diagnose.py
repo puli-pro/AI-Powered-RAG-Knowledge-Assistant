@@ -148,7 +148,7 @@ def _lost_in_parsing(source: Source, parts: list[str]) -> tuple[str, str, str]:
                 "put words in the wrong place, or take them for something else.", where(parser._read_page))
     if not held(parser._drop_repeated_lines(pages)):
         return ("The line was removed as a repeated header or footer.",
-                f"A line in the page margin that appears on {config.REPEAT_SHARE:.0%} of the pages is treated as decoration.",
+                f"A line in the page margin of {config.REPEAT_SHARE:.0%} of the pages is kept once, and only if it says something new.",
                 where(parser._drop_repeated_lines))
     first = [i["text"] for i in pages[0] if i["kind"] == "line"]
     used = parser.read_header_block(first)[1]
@@ -464,27 +464,32 @@ def _origin(claim: dict, library, sources: list[Source]) -> dict:
         check = "Read from a picture. Compare the numbers with the page by eye."
     else:
         page = set(search.tokenize(source.pages.get(chunk.page, "")))
-        extra = [w for w in search.tokenize(claim["quote"]) if w not in page and w != "link"]
+        extra = [w for w in search.tokenize(claim["quote"].replace(layout.CHART_VALUE, "")) if w not in page and w != "link"]
         check = (f"NOT on the page: {', '.join(extra)}. The parser or the chunker changed the text." if extra
                  else "Every word of the quote is on the page.")
-        if not extra and chunk.page and chunk.content_type == "table" and (apart := _different_row(source, chunk, claim["quote"])):
-            check += f' But "{apart}" is not on the same line as its row name. Check the table by eye.'
+        if not extra and chunk.page and chunk.content_type == "table" and layout.CHART_VALUE not in chunk.text and (apart := _different_row(source, chunk, claim["quote"])):
+            check += f' But "{apart}" stands beside the name of another row. Check the table by eye.'
     return {**claim, "check": check}
 
 
 def _different_row(source: Source, chunk: Chunk, quote: str) -> str:
-    """A cell of the quoted row that stands on another line of the page, which means the table was read wrongly."""
+    """A cell of the quoted row that stands level with another row's name, which means the table was read wrongly."""
     row = next((r for r in chunk.rows if r.get("") and r[""] in quote), None)
     if not row:
         return ""
     with pymupdf.open(stream=source.data, filetype="pdf") as pdf:
         page = pdf[chunk.page - 1]
         names = page.search_for(row[""])
+        others = [box for r in chunk.rows if r.get("") and r[""] != row[""] for box in page.search_for(r[""])]
         for cell in (value for name, value in row.items() if name and value and value in quote):
             found = page.search_for(cell)
-            if names and found and not any(min(a.y1, b.y1) > max(a.y0, b.y0) for a in names for b in found):
+            if found and not _level(names, found) and _level(others, found):
                 return cell
     return ""
+
+
+def _level(some: list, others: list) -> bool:
+    return any(min(a.y1, b.y1) > max(a.y0, b.y0) for a in some for b in others)
 
 
 def prove(generate, trace: Trace, chunks: list[Chunk]) -> "answer.ModelOutput":

@@ -24,7 +24,7 @@ The tool works on a temporary copy of the index, so the app can stay open and no
 | Step | Code | The words are lost here when |
 | :--- | :--- | :--- |
 | 1. File | none | The document does not say it |
-| 2. Parsed | `parser.py`, `layout.py`, `scan.py` | A line, cell or scanned word was misread, removed as a footer, or put in the wrong row. The report names the function |
+| 2. Parsed | `parser.py`, `layout.py`, `scan.py` | A line, cell or scanned word was misread, removed as a repeated footer, or put in the wrong row. The report names the function |
 | 3. Chunks | `chunker.make_chunks` | One fact was split between two chunks |
 | 4. Index | `search.VectorIndex.add` | A vector is missing or was made from other text. This is a warning, because keyword search may still find the chunk |
 | 5. Versions | `registry.usable` | Only a replaced or future version says it |

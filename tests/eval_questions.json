@@ -335,5 +335,217 @@
   "split": "held_back",
   "type": "off_topic",
   "question": "Can you help me write a wedding speech?"
+ },
+ {
+  "id": "L1",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "My tooth broke in a car crash. Will you pay?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "accident"
+  ]
+ },
+ {
+  "id": "L2",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "Can I get my money back if I change my mind?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "15"
+  ]
+ },
+ {
+  "id": "L3",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "How soon after joining can I use it?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "30"
+  ]
+ },
+ {
+  "id": "L4",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "I am having a baby next year. Am I covered?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "9|nine"
+  ]
+ },
+ {
+  "id": "L5",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "Do you pay for new glasses?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "not covered|not cover|no"
+  ]
+ },
+ {
+  "id": "L6",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "What if I get ill on holiday?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "60"
+  ]
+ },
+ {
+  "id": "L7",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "How quickly will I get my money?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "7|seven"
+  ]
+ },
+ {
+  "id": "L8",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "I already had asthma before I signed up. Does that matter?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "24"
+  ]
+ },
+ {
+  "id": "L9",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "Can I have a nose job on this?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "not covered|not cover|no"
+  ]
+ },
+ {
+  "id": "L10",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "What is the most you pay if I stay in hospital on Silver?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "50,000"
+  ]
+ },
+ {
+  "id": "L11",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "Will a helicopter to hospital be paid for?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "Gold"
+  ]
+ },
+ {
+  "id": "L12",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "I want to stop. What does it cost me?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "25"
+  ]
+ },
+ {
+  "id": "L13",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "What if a form is missing from my claim?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "once|again"
+  ]
+ },
+ {
+  "id": "L14",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "How much for seeing a doctor without staying overnight on Gold?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "3,500"
+  ]
+ },
+ {
+  "id": "L15",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "What number do I call to make a claim?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "0142"
+  ]
+ },
+ {
+  "id": "L16",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "What share of claims was settled in the first week in Q3?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "83"
+  ]
+ },
+ {
+  "id": "L17",
+  "split": "leaflet",
+  "type": "answerable",
+  "question": "What is the outpatient limit on Silver?",
+  "source_file": "health_leaflet.pdf",
+  "must_include": [
+   "1,200"
+  ]
+ },
+ {
+  "id": "L18",
+  "split": "leaflet",
+  "type": "off_topic",
+  "question": "What is the capital of France?"
+ },
+ {
+  "id": "L19",
+  "split": "leaflet",
+  "type": "off_topic",
+  "question": "Which laptop should I buy?"
+ },
+ {
+  "id": "L20",
+  "split": "leaflet",
+  "type": "off_topic",
+  "question": "Can you fix my washing machine?"
+ },
+ {
+  "id": "L21",
+  "split": "leaflet",
+  "type": "off_topic",
+  "question": "Is my house insured against flooding?"
+ },
+ {
+  "id": "L22",
+  "split": "leaflet",
+  "type": "off_topic",
+  "question": "Can I insure my dog with you?"
+ },
+ {
+  "id": "L23",
+  "split": "leaflet",
+  "type": "off_topic",
+  "question": "What is the weather tomorrow?"
+ },
+ {
+  "id": "L24",
+  "split": "leaflet",
+  "type": "off_topic",
+  "question": "How do I file my income tax?"
  }
 ]

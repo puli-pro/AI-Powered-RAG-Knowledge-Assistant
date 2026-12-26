@@ -1,7 +1,9 @@
+from pathlib import Path
+
 import pymupdf
 import pytest
 
-from src import config
+from src import config, layout
 from src.chunker import count_tokens, make_chunks
 from src.parser import DocumentError, parse, parse_date
 from src.schemas import Block, Identity
@@ -154,3 +156,79 @@ def test_text_that_overflows_its_table_cell_is_not_scrambled():
     draw_table(page, rows)
     table = next(b for b in parse(document.tobytes(), "x.pdf").blocks if b.kind == "table")
     assert [table.columns, *table.rows] == rows
+
+
+# ---------- Facts in margins, merged cells and charts ----------
+
+LEAFLET = (Path(__file__).parent / "files" / "health_leaflet.pdf")
+
+
+@pytest.fixture(scope="module")
+def leaflet():
+    return parse(LEAFLET.read_bytes(), LEAFLET.name).blocks
+
+
+def margins(pages):
+    return [b.text for b in parse(pdf(pages), "a.pdf").blocks if b.section == "Header and footer"]
+
+
+def page_of(n, *margin):
+    return [*[(y, 8, text) for y, text in margin], (300, 11, f"Body text of part {n} about our cover.")]
+
+
+def test_a_fact_that_stands_only_in_the_footer_is_kept_once(leaflet):
+    kept = [b for b in leaflet if "555 0142" in b.text]
+    assert [(b.page, b.section, b.text) for b in kept] == [
+        (1, "Header and footer", "Fernhill Cover claims line: 555 0142, open 8 am to 6 pm")]
+
+
+def test_a_footer_that_says_nothing_new_is_removed():
+    assert margins([page_of(n, (30, "Our cover"), (825, f"Page {n} of 4")) for n in range(1, 5)]) == []
+    assert margins([page_of(n, (825, "Confidential")) for n in range(1, 5)]) == []
+
+
+def test_a_page_counter_beside_a_fact_is_left_out():
+    assert margins([page_of(n, (825, f"Write to help@fernhill.example | {n}")) for n in range(1, 5)])[0].startswith(
+        "Write to help@fernhill.example")
+
+
+def test_a_merged_cell_names_every_row_it_spans(leaflet):
+    table = next(b for b in leaflet if b.kind == "table" and "Benefit" in b.columns)
+    assert [row[0] for row in table.rows] == ["Silver", "Silver", "Gold", "Gold"]
+
+
+def test_chart_values_are_joined_to_their_names(leaflet):
+    chart = next(b for b in leaflet if layout.CHART_VALUE in b.columns)
+    assert chart.rows == [["Q1", "71%"], ["Q2", "78%"], ["Q3", "83%"], ["Q4", "91%"]] and chart.page == 3
+    assert not any(b.text in ("Q3", "83%") for b in leaflet)         # not left behind as loose words
+
+
+def chart(sideways=False, drop_label=False, one_path=False):
+    document = pymupdf.open()
+    page = document.new_page()
+    shape = page.new_shape()
+    for n, (name, value) in enumerate((("Search", 40), ("Social", 25), ("Email", 90))):
+        if sideways:
+            box, at, label = pymupdf.Rect(150, 200 + n * 40, 150 + value * 2, 224 + n * 40), (155 + value * 2, 216 + n * 40), (90, 216 + n * 40)
+        else:
+            box, at, label = pymupdf.Rect(100 + n * 90, 400 - value * 2, 150 + n * 90, 400), (110 + n * 90, 394 - value * 2), (105 + n * 90, 415)
+        shape.draw_rect(box)
+        if not one_path:
+            shape.finish(fill=(0, 0.4, 0.6), color=None)
+        page.insert_text(at, f"${value}", fontsize=10)
+        if not (drop_label and n == 1):
+            page.insert_text(label, name, fontsize=10)
+    if one_path:
+        shape.finish(fill=(0, 0.4, 0.6), color=None)
+    shape.commit()
+    page.insert_text((60, 100), "Spend by channel in thousands", fontsize=11)
+    return [b for b in parse(document.tobytes(), "chart.pdf").blocks if layout.CHART_VALUE in b.columns]
+
+
+@pytest.mark.parametrize("how", [{}, {"sideways": True}, {"one_path": True}])
+def test_upright_and_sideways_charts(how):
+    assert chart(**how)[0].rows == [["Search", "$40"], ["Social", "$25"], ["Email", "$90"]]
+
+
+def test_a_chart_with_a_missing_name_is_not_guessed():
+    assert chart(drop_label=True) == []

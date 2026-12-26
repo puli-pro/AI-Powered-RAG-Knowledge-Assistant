@@ -3,10 +3,11 @@
   python tests/evaluate.py tuning       choose the cutoffs in src/config.py from these results only
   python tests/evaluate.py regression   questions held back in an earlier round. They must still pass
   python tests/evaluate.py held_back    run once, after everything is set, and report this one
+  python tests/evaluate.py leaflet      another kind of document: an insurance leaflet with a chart, a scan and merged cells
 
 Add --retry to ask again only the questions that a service limit stopped last time.
 
-It indexes data/raw_docs in a temporary folder, so the app's own index is not touched. It pauses
+It indexes data/raw_docs, or the leaflet, in a temporary folder, so the app's own index is not touched. It pauses
 between questions because the free Gemini tier limits requests per minute.
 """
 import argparse
@@ -27,6 +28,9 @@ from src.ingest import KnowledgeBase, parse  # noqa: E402
 from src.ranking import Reranker  # noqa: E402
 from src.schemas import Identity  # noqa: E402
 
+LEAFLET = ROOT / "tests/files/health_leaflet.pdf"
+LEAFLET_IDENTITY = Identity(doc_id="health-leaflet", title="Health Leaflet", category="policies", version="1",
+                            effective_date="2026-04-01")
 EXPECTED = {"answerable": {"answered", "answered_with_conflict"}, "conflict": {"answered_with_conflict"},
             "earlier": {"answered"},
             "off_topic": {"insufficient_evidence"}, "not_covered": {"insufficient_evidence"}}
@@ -79,7 +83,7 @@ def report(asked: list[dict]):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("split", choices=["tuning", "regression", "held_back"])
+    parser.add_argument("split", choices=["tuning", "regression", "held_back", "leaflet"])
     parser.add_argument("--pause", type=float, default=2, help="seconds between questions")
     parser.add_argument("--retry", action="store_true", help="only questions stopped by a service limit last time")
     args = parser.parse_args()
@@ -92,10 +96,11 @@ def main():
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         kb = KnowledgeBase(Path(folder) / "storage", Path(folder) / "parsed")
-        for path in sorted((ROOT / "data/raw_docs").iterdir()):
+        paths = [LEAFLET] if args.split == "leaflet" else sorted((ROOT / "data/raw_docs").iterdir())
+        for path in paths:
             if path.suffix.lower() in config.ALLOWED_TYPES:
                 document = parse(path.read_bytes(), path.name)
-                kb.add(document, Identity(**document.found))
+                kb.add(document, LEAFLET_IDENTITY if path == LEAFLET else Identity(**document.found))
         reranker, generate, rows = Reranker(), Generator(), []
         for item in questions:
             if item["id"] in done:

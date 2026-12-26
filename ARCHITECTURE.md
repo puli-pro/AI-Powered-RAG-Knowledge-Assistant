@@ -63,7 +63,7 @@ The brief gives 3 hours and asks for "PDF or text files". Scans were left out at
 | **RapidOCR**, for scanned pages | **Chosen** | Runs on this computer, needs no key, and gives the position of each word, so scans can follow the same layout rules as digital pages |
 | Gemini for reading scans | Rejected | Can invent words that look right, uses the daily quota, and sends every page out. It is used only for optional descriptions of pictures |
 | Tesseract | Rejected | A separate program to install on Windows |
-| Docling | Later | Stronger on merged cells and forms, but brings large model downloads |
+| Docling | Later | Stronger on forms and complex tables, but brings large model downloads |
 | Marker, MinerU | Rejected for now | Same trade-off as Docling |
 | Unstructured | Rejected | Many extra dependencies on Windows |
 | LlamaParse and cloud services | Rejected | Another vendor, and documents leave the machine |
@@ -212,6 +212,8 @@ flowchart TB
 - **Columns** (`src/layout.py`). A page has columns only if whole lines of text stand side by side. The file's own reading order is kept unless it hops between columns.
 - **Tables without lines** are recognised when cells line up in at least three rows. Lists and two columns of sentences are excluded.
 - **Captions, notes and links** are moved onto the table or figure they belong to, and repeated with every part of a split table.
+- **Merged cells.** A cell that spans several rows is written into each of them, so "Outpatient visits, $1,200" still says which plan it belongs to.
+- **Bar charts.** At least three bars on one line, each with its own name and printed number, become a table of names and values. If any bar lacks either, nothing is guessed and the words stay as they were.
 - **Pictures**: the caption and the words inside are searchable. A Gemini description is optional (`src/vision.py`), one request for up to 12 pictures.
 - **Scanned pages** (`src/scan.py`) are turned the right way up, straightened and read with RapidOCR on this computer. Ruled lines are found in the picture, so tables keep their cells. After that they follow the same steps as digital pages.
 - Each passage records its `origin`: the file's own text, a scan, words in a picture, or a description. Answers show a caution for the last three, because the checks can prove a claim matches the stored text but not that the text was read correctly.
@@ -220,7 +222,7 @@ flowchart TB
 ### 4.2 Clean, in this order
 1. **Read the header block first,** so cleaning cannot remove the version or date.
 2. Repair broken characters with `ftfy`, rejoin words split across lines, and tidy blank lines.
-3. Remove repeated page headers and footers **only in documents of 3 or more pages**, when the line sits in the top or bottom 8% of the page and appears on at least 60% of them. On a one-page document every line appears on 100% of pages, so the rule would delete real content.
+3. Remove repeated page headers and footers **only in documents of 3 or more pages**, when the line sits in the top or bottom 8% of the page and appears on at least 60% of them. On a one-page document every line appears on 100% of pages, so the rule would delete real content. If a repeated line holds words, a number or an address found nowhere else in the document, one copy is kept under "Header and footer". Page numbers are left out of it.
 
 The result is saved as `data/parsed/<doc_id>_v<version>_<hash>.json`, so chunk settings can change without parsing again.
 
@@ -303,8 +305,8 @@ $$\text{RRF}(d) = \frac{1}{60 + \text{rank}_{\text{dense}}(d)} + \frac{1}{60 + \
 
 | Check | Question it answers | Example it catches |
 | :--- | :--- | :--- |
-| **1. Relevance cutoff** (code) | Is anything here about this topic? | "Do you offer 24/7 on-site hardware repair?" |
-| **2. Sufficiency** (model) | Do these passages actually answer it? | "Is there a nonprofit discount on the Growth Retainer?" The right page is found, but it says nothing about discounts |
+| **1. Relevance cutoff** (code) | Is anything here about this topic? | "What is the capital of France?" |
+| **2. Sufficiency** (model) | Do these passages actually answer it? | "Do you offer 24/7 on-site hardware repair?" The closest pages are about services, not repair. "Is there a nonprofit discount on the Growth Retainer?" The right page is found, but it says nothing about discounts |
 | **3. Verification** (code) | Is each claim really in its source? | An invented quote or price |
 
 **Questions about an earlier version.** "What did Growth cost before December?" needs the old document, which Current mode leaves out. When a question asks for an earlier value of something that has changed, replaced versions are searched too, documents are compared as they stood then, and the screen says so.
@@ -318,10 +320,13 @@ Check 1 refuses only when **both** signals are low: embedding similarity below `
 | Embedding similarity | 0.661 | 0.610 |
 | Reranker, raw score | −8.6 | −10.9 |
 
-- The cutoffs are now **0.65 and −10.7**, set from the tuning questions on the demo documents (section 8.2).
+- The cutoffs are now **0.60 and −10.7**. The first setting was 0.65, halfway between the lowest valid and the highest off-topic score of the demo documents.
+- **Why 0.60.** On a different document, an insurance leaflet, 0.65 refused 3 of 14 valid questions, such as "Can I have a nose job on this?" (0.622 and −11.33). At 0.60 it refuses none, and the highest off-topic score for the leaflet is 0.582. Closeness of the document title to the question also moves these scores a little.
+- **What it costs.** Hardware repair scores 0.621 on the demo documents, so it now reaches the model, and check 2 refuses it. It did so in all 5 real runs. The two mistakes are not equal: a good question refused here is lost, while a stray one let through costs one model call and still has to pass two checks.
+- A third signal was tried, the distance between the best passage and the middle one. It did not separate valid questions from off-topic ones, so it was left out.
 - Questions on a related subject overlap with answerable ones on both signals. "Do you offer weekend support?" scored 0.711. Only check 2 can catch those.
 - In the same trial, embeddings alone put the right passage first 14 times out of 14, and the reranker 11 times. Both had it in the top 5 every time. The reranker stays as a second relevance signal, and the evaluation decides whether it earns its place.
-- A second trial used five unrelated project-management PDFs. The lowest similarity for an answerable question was 0.638, very close to the cutoff, and the highest off-topic score was 0.532. **Cutoffs belong to a document set**, so tune them again when the documents change.
+- A second trial used five unrelated project-management PDFs. The lowest similarity for an answerable question was 0.638, which the old cutoff would have left to the reranker alone, and the highest off-topic score was 0.532. **Cutoffs belong to a document set**, so tune them again when the documents change.
 
 ### 5.4 What the model returns
 
@@ -417,8 +422,10 @@ sequenceDiagram
     Note over User,LLM: DS-2.2 Unsupported question
     User->>App: Do you offer on-site hardware repair?
     App->>Search: Current revisions only
-    Search-->>App: Both signals below their cutoffs
-    App-->>User: Refusal, no model call
+    Search-->>App: Closest passages, none about repair
+    App->>LLM: Passages and question
+    LLM-->>App: Evidence is not sufficient
+    App-->>User: Refusal, naming the nearest page
 
     Note over User,LLM: DS-2.3 Newer pricing document
     User->>App: Upload Pricing v2 and confirm details
@@ -438,7 +445,7 @@ sequenceDiagram
 
 Asking again in Audit mode ("All versions" on the screen) shows the v1 and v2 passages side by side.
 
-**Also worth demonstrating:** the nonprofit discount question. It passes check 1 and is stopped by check 2, which shows that refusal is more than a score cutoff.
+**Also worth demonstrating:** "What is the capital of France?" is stopped by check 1, in code, with no model call. The nonprofit discount question finds the right page and is stopped by check 2, which shows that refusal is more than a score cutoff.
 
 ### 6.1 Documents the demo needs
 
@@ -510,7 +517,7 @@ brandstory-rag-assistant/
     ├── test_ranking.py, test_answering.py, test_gemini.py, test_app.py, test_manage.py   # no API calls
     ├── test_diagnose.py     # breaks one step at a time and checks which one is blamed
     ├── files/               # sample PDFs: two and three columns, LaTeX, a scan
-    ├── eval_questions.json  # 38 questions, 22 held back in two rounds
+    ├── eval_questions.json  # 62 questions in four sets
     └── evaluate.py          # asks them with the real models
 ```
 
@@ -526,7 +533,7 @@ brandstory-rag-assistant/
 | `TOP_K` | 20 | Candidates taken from each search |
 | `RERANK_LIMIT` | 20 | More candidates are scored, but each question takes longer |
 | `MAX_PASSAGES` | 5 | Passages sent to the model |
-| `DENSE_CUTOFF`, `RERANK_CUTOFF` | 0.65, −10.7 | Higher refuses more often. A question is refused only if it is below both |
+| `DENSE_CUTOFF`, `RERANK_CUTOFF` | 0.60, −10.7 | Higher refuses more often. A question is refused only if it is below both |
 | `FIELD_AUTHORITY` | price: pricing | Which document wins a disagreement |
 
 ---
@@ -534,7 +541,7 @@ brandstory-rag-assistant/
 ## 8. Testing and evaluation
 
 ### 8.1 Rule tests, no API calls
-181 tests. Among the things they prove:
+190 tests. Among the things they prove:
 - v2 uploaded after v1: both are stored and v2 is current.
 - v1 uploaded after v2: v2 is still current.
 - A future-dated version does not become current early.
@@ -547,6 +554,9 @@ brandstory-rag-assistant/
 - A tilted, noisy scan of a two-column report gives the same tables, captions, notes and section order as the digital file, also when it lies sideways.
 - Lists, and boxes side by side on a slide, are not mistaken for tables.
 - Captions, notes and links stay with every part of a split table.
+- A fact that stands only in a footer is kept once. Page numbers and plain titles are removed.
+- Bar charts, upright and sideways, are joined to their names. A chart with a missing name is not guessed.
+- A merged cell names every row it spans.
 
 ### 8.2 Evaluation questions
 The first 24 questions, written before tuning and split so that the reported result is not measured on the questions used to set the cutoff:
@@ -561,21 +571,24 @@ The first 24 questions, written before tuning and split so that the reported res
 
 After a review changed how earlier versions are handled, the held-back set had been used, so it became a regression set. Two questions were added for tuning and 12 new ones were held back. With sets this small, this is a sanity check, not a statistical claim.
 
-**Results on 25 December 2026:**
+A fourth set, 17 answerable and 7 off-topic questions, covers an insurance leaflet.
 
-| Measure | Tuning, 16 questions | Earlier held-back set, 10 | New held-back set, 12 |
-| :--- | :--- | :--- | :--- |
-| Right source in the 5 passages | 11 of 11 | 6 of 6 | 8 of 8 |
-| Correct answers | 10 of 11 | 6 of 6 | 8 of 8 |
-| Wrongly refused | 1 of 11 | 0 of 6 | 0 of 8 |
-| Correctly refused | 5 of 5 | 4 of 4 | 4 of 4 |
-| Conflicts reported | 2 of 2 | 1 of 1 | 1 of 1 |
-| Median time for an answer | 2.3 s | 2.3 s | 2.8 s |
+**Results on 26 December 2026, with the present code and cutoffs:**
 
-- The miss is "Can I cancel after 2 months?". The right policy is found, but the model refuses because the answer depends on the plan. The screen names the nearest page so the reader can check.
-- In the new held-back set, one answer was first marked wrong because the expected wording was too strict ("pause" against "paused"). The answer was right, so the expectation was corrected.
-- The table is from 25 December 2026. All 38 were asked again on 26 December, after scan reading and one new answer rule were added. The free daily limit stopped 13 of them. The other 25 were all correct, including the whole new held-back set.
-- Two of its questions were stopped by the free daily limit and asked again later. Three answers used keyword search alone for the same reason, and were correct. The slowest answer took 32 seconds, while the service was refusing requests.
+| Measure | Tuning, 16 questions | Earlier held-back set, 10 | Later held-back set, 12 | Insurance leaflet, 24 |
+| :--- | :--- | :--- | :--- | :--- |
+| Right source in the 5 passages | 11 of 11 | 6 of 6 | 8 of 8 | 17 of 17 |
+| Correct answers | 9 of 11 | 6 of 6 | 8 of 8 | 14 of 17 |
+| Wrongly refused | 1 of 11 | 0 of 6 | 0 of 8 | 3 of 17 |
+| Correctly refused | 5 of 5 | 4 of 4 | 4 of 4 | 7 of 7 |
+| Conflicts reported | 2 of 2 | 1 of 1 | 1 of 1 | none in it |
+| Median time for an answer | 1.6 s | 1.9 s | 1.6 s | 1.3 s |
+
+- **Demo documents: 36 of 38.** "Can I cancel after 2 months?" is refused although the right policy is found, because the answer depends on the plan. "Will somebody pick up on a Tuesday morning?" is answered rightly, but the expected answer also names the opening days, so it counts as a miss.
+- **The leaflet** (`tests/files/health_leaflet.pdf`) is a different kind of document, with a chart, a scanned page, merged table cells and a phone number only in the footer. The right passage was found every time. The model still refused three questions. Asked again, it answered two of them and refused "What is the most you pay if I stay in hospital on Silver?" once more. A stronger answer model is the next thing to try.
+- No answer in any set was wrong or invented.
+- Two questions met the per-minute limit and were asked again.
+- The leaflet helped to choose the relevance cutoff, so its result is not an independent test. The two held-back sets were written before their results were seen, but they have now been run more than once.
 
 ---
 
@@ -647,7 +660,7 @@ None of this is in the prototype.
 
 | Need | Next step |
 | :--- | :--- |
-| Handwriting, forms, merged cells | Docling or a document AI service for those pages. The parsed JSON cache means only the parser changes |
+| Handwriting, forms, merged cells in scans | Docling or a document AI service for those pages. The parsed JSON cache means only the parser changes |
 | Follow-up questions | Rewrite the question using the last two turns, and show the rewritten version |
 | Many users | FastAPI service, Qdrant server, Postgres instead of SQLite, background workers for indexing |
 | Larger collections | Qdrant sparse vectors in place of in-memory BM25, so both searches share one store |
