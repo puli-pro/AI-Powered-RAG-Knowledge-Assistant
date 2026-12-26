@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lead and invoice agents</title>
+<meta name="claude:search" content="Two AI system designs on one page: a lead qualification agent and invoice processing automation. Step through sample chats and watch a lead record and score build up, or change an invoice and see which checks stop it. Each side also shows the workflow, key decisions, technology, failure handling, build plan and cost. Bold yellow and green folder tabs. Also known as an architecture explainer or system design summary.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12151d);--ink:light-dark(#16203a,#eceef4);--soft:light-dark(#55607a,#a5adc0);--line:light-dark(#cbd2e0,#343a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Schibsted Grotesk','Segoe UI',sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,dl,dd,figure{margin:0}h1,h2,h3{text-wrap:balance;letter-spacing:-.015em}
+.band{padding-inline:max(16px,calc((100vw - 1240px)/2),4vw)}
+header{padding-top:clamp(22px,3vw,40px)}
+h1{font-size:clamp(32px,3.5vw,46px);line-height:1.04;font-weight:800;letter-spacing:-.03em}
+.intro{display:grid;grid-template-columns:1.55fr 1fr;gap:12px 56px;align-items:end}
+.intro p{color:var(--soft);max-width:56ch}
+
+/* folder tabs: each project keeps its own colour */
+nav{display:flex;gap:6px;margin-top:clamp(20px,2.6vw,34px)}
+nav button{flex:0 1 330px;min-height:58px;padding:10px 20px;border:0;border-radius:14px 14px 0 0;font-family:inherit;font-weight:700;font-size:clamp(16px,1.7vw,20px);line-height:1.2;text-align:left;cursor:pointer}
+nav button[aria-selected=false]{transform:translateY(7px);opacity:.82}nav button:hover{opacity:1}
+#t-leads{background:#ffe27a;color:#16203a}#t-invoices{background:#14533f;color:#fff}
+nav{overflow:hidden}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}nav :focus-visible{outline-offset:-5px}
+
+.demo{padding-block:clamp(26px,3vw,44px) clamp(34px,4vw,60px)}
+.leads .demo{background:#ffe27a;color:#16203a}.invoices .demo{background:#14533f;color:#fff}
+.demo h2{font-size:clamp(25px,2.9vw,36px);line-height:1.1;font-weight:700}
+.demo>p{max-width:66ch;margin-top:8px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 22px}
+.pick button,.go{min-height:44px;padding:8px 16px;border:2px solid currentColor;border-radius:6px;background:none;color:inherit;font-family:inherit;font-weight:600;font-size:16px;line-height:1.25;cursor:pointer;text-align:left}
+.leads .pick [aria-pressed=true],.go{background:#16203a;color:#fff;border-color:#16203a}
+.invoices .pick [aria-pressed=true]{background:#fff;color:#14533f;border-color:#fff}
+.pick button:hover{text-decoration:underline;text-underline-offset:4px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,44px);align-items:start}
+.paper{background:#fff;color:#16203a;color-scheme:light}
+
+/* chat */
+.chat{display:flex;flex-direction:column;gap:10px;font-size:17px}
+.chat p{padding:13px 17px;background:#fff;border-radius:16px 16px 16px 3px;max-width:90%;overflow-wrap:anywhere}
+.chat .me{align-self:flex-end;background:#16203a;color:#fff;border-radius:16px 16px 3px 16px}
+.chat mark{background:#ffe27a;color:inherit;padding:1px 3px;margin-inline:-1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chat .bad{background:none;color:#b01f27;text-decoration:underline wavy 1.5px;text-underline-offset:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}.go:disabled{background:none;color:#16203a;opacity:.6;cursor:default}
+.rec{padding:20px 24px 22px}.rec h3{font-size:19px;margin-bottom:4px}
+.rec dl div{display:grid;grid-template-columns:116px 1fr;gap:12px;padding:9px 0;border-bottom:1px solid #d5dae5}
+.rec dt{color:#55607a}.rec dd{font-weight:600;overflow-wrap:anywhere}.rec dd small{display:block;font-weight:400;font-size:14px;color:#55607a}.rec .none{font-weight:400;color:#6a748b}
+.score{margin-top:16px}.score .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.score b{font-size:26px;line-height:1.15}
+.meter{position:relative;display:flex;height:30px;margin:12px 0 25px;background:#edf0f5}
+.meter i{background:#ffe27a;border-right:2px solid #16203a;font:600 14px/30px 'Schibsted Grotesk',sans-serif;text-align:center;overflow:hidden;white-space:nowrap}
+.meter u{position:absolute;top:-4px;bottom:-4px;border-left:2px solid #16203a;text-decoration:none}.meter u::after{content:attr(data-t);position:absolute;top:100%;left:0;translate:-50%;font-size:14px;white-space:nowrap}
+.meter em{font-style:normal}.parts{display:none}.score p{font-size:15px}
+
+/* invoice */
+.inv{padding:clamp(18px,2.4vw,30px);box-shadow:0 18px 34px -18px rgba(0,0,0,.55)}
+.inv .head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.inv h3{font-size:23px}
+.inv table{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
+.inv th{text-align:left;font-weight:500;color:#55607a;border-bottom:1.5px solid #16203a;padding:0 6px 6px 0}.inv td{padding:7px 6px 7px 0;border-bottom:1px solid #dfe3eb}
+.inv th:not(:first-child),.inv td:not(:first-child){text-align:right;padding-right:0;padding-left:8px;white-space:nowrap}
+.sums{margin:14px 0 0 auto;width:min(100%,300px)}.sums div{display:flex;justify-content:space-between;padding:3px 0}
+.tot{align-items:center;font-weight:700;font-size:18px;margin-top:6px}.tot label{flex:1}
+.tot input{width:148px;min-height:44px;font:700 18px 'Schibsted Grotesk',sans-serif;text-align:right;padding:4px 10px;border:2px solid #16203a;border-radius:4px;background:#fff;color:#16203a}.tot input.off{border-color:#c4262e;color:#b01f27}
+.tip{font-size:14px;color:#55607a;text-align:right;margin-top:6px}
+.scan .inv{background:#f3f1ea;transform:rotate(-1.1deg)}
+.checks{list-style:none;padding:0}.checks li{display:grid;grid-template-columns:26px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff3d}
+.checks svg{width:22px;height:22px;margin-top:2px;fill:none;stroke:#a9d6bf;stroke-width:3}.checks .no{background:#fff;color:#16203a;margin-inline:-14px;padding-inline:14px}.checks .no svg{stroke:#c4262e}
+.checks b{display:block}.checks span{font-size:15px}
+.verdict{margin-top:18px}.verdict b{display:block;font-size:27px;line-height:1.15}
+
+.low{padding-block:clamp(34px,4.4vw,64px)}.low+.low{border-top:1px solid var(--line)}
+.low h2{font-size:clamp(23px,2.4vw,30px);line-height:1.14;font-weight:700;margin-bottom:20px;max-width:28em}
+.flow{list-style:none;padding:0;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:0 26px}
+.flow li{position:relative;border:2px solid var(--ink);padding:12px 14px}
+.flow li:not(:last-child)::after{content:"";position:absolute;left:calc(100% + 2px);top:50%;width:26px;border-top:2px solid var(--ink)}
+.flow b{display:block;font-size:18px;line-height:1.25;margin-bottom:3px}.flow span{font-size:15px;line-height:1.4;display:block}
+.leads .m{background:#ffe27a;color:#16203a}.invoices .m{background:#bfe3d0;color:#16203a}.h{background:var(--ink);color:var(--bg)}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;font-size:15px;color:var(--soft)}.key i{display:inline-block;width:22px;height:14px;border:2px solid var(--ink);margin-right:7px;vertical-align:-1px}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:26px 56px}.why h3{font-size:19px;line-height:1.25;margin-bottom:5px}.why p{max-width:60ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px 56px}
+.rows div{display:grid;grid-template-columns:.8fr 1.2fr;gap:6px 22px;padding:11px 0;border-top:1px solid var(--line)}.rows dt{font-weight:600}
+.bars div{display:grid;grid-template-columns:1fr 1fr 54px;gap:14px;align-items:center;padding:6px 0}.bars i{display:block;height:24px;border-left:3px solid var(--ink)}.leads .bars i{background:#ffe27a}.invoices .bars i{background:#7fc2a2}
+.bars u{display:block;background:light-dark(#f0f2f7,#1d222e);text-decoration:none}
+.big{font-size:clamp(38px,4.6vw,56px);line-height:1;font-weight:800;letter-spacing:-.03em;margin-bottom:10px}
+.note{color:var(--soft);font-size:15px;margin-top:14px;max-width:64ch}
+footer{padding-block:26px 40px;border-top:1px solid var(--line);color:var(--soft);font-size:15px}footer p{max-width:86ch}
+[hidden]{display:none!important}
+@media(max-width:980px){.flow{grid-template-columns:1fr;gap:22px}.flow li:not(:last-child)::after{left:28px;top:calc(100% + 2px);width:0;height:22px;border:0;border-left:2px solid var(--ink)}.two{grid-template-columns:1fr}}
+@media(max-width:760px){.intro,.duo,.why{grid-template-columns:1fr}}
+@media(max-width:480px){nav button{padding:10px 14px}.rows div{grid-template-columns:1fr}.rec{padding:18px 16px}.rec dl div{grid-template-columns:1fr;gap:0}.meter em{display:none}.parts{display:block}.bars div{grid-template-columns:1.3fr 1fr 48px;gap:10px}}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .35s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="intro"><h1>The model reads. Rules decide. People handle the exceptions.</h1>
+  <p>Two system designs built on one idea. AI turns messy words and pages into a structured record. Ordinary code makes every decision that costs money or loses a customer.</p></div>
+  <nav role="tablist" aria-label="Project"><button role="tab" id="t-leads" aria-controls="leads-view">Lead Qualification Agent</button><button role="tab" id="t-invoices" aria-controls="invoices-view">Invoice Processing</button></nav>
+</header>
+
+<main>
+<div class="leads" id="leads-view" role="tabpanel" aria-labelledby="t-leads">
+  <section class="demo band">
+    <h2>One message can hold a whole lead. The agent asks only for the rest.</h2>
+    <p>Highlighted words are what the model picks out. Code checks them, fills the record and works out the score.</p>
+    <div class="pick" id="leadPick" role="group" aria-label="Sample chat"></div>
+    <div class="duo"><div><div class="chat" id="chat" aria-live="polite"></div><div class="ctl"><button class="go" id="next">Next message</button><span id="count"></span></div></div>
+    <div class="paper rec"><h3>Lead record</h3><dl id="record"></dl><div class="score" id="score" aria-live="polite"></div></div></div>
+  </section>
+  <div id="leadsLow"></div>
+</div>
+
+<div class="invoices" id="invoices-view" role="tabpanel" aria-labelledby="t-invoices">
+  <section class="demo band">
+    <h2>Reading an invoice is the easy half. Knowing when not to trust the reading is the job.</h2>
+    <p>Pick a case, or type a different total on the invoice. The checks run again each time.</p>
+    <div class="pick" id="invPick" role="group" aria-label="Sample invoice"></div>
+    <div class="duo" id="invDuo"><div class="paper inv">
+      <div class="head"><div><h3>Kaveri Print Works</h3>Bengaluru</div><div>Invoice <b id="invNo"></b><br>12 December 2026</div></div>
+      <table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody id="lines"></tbody></table>
+      <div class="sums"><div><span>Subtotal</span><span>14,600.00</span></div><div><span>CGST 9%</span><span>1,314.00</span></div><div><span>SGST 9%</span><span>1,314.00</span></div>
+      <div class="tot"><label for="total">Total ₹</label><input id="total" inputmode="decimal" autocomplete="off"></div></div><p class="tip">You can edit the total</p>
+    </div>
+    <div aria-live="polite"><ul class="checks" id="checks"></ul><div class="verdict" id="verdict"></div></div></div>
+  </section>
+  <div id="invoicesLow"></div>
+</div>
+</main>
+<footer class="band"><p>These are designs. Neither system has been built yet, and all people, companies and invoices here are made up. The two demonstrations above run on scripted readings, with no AI call. Costs and timelines are estimates, using Gemini prices checked in December 2026.</p></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const state={view:'leads',chat:1,step:4,inv:0,total:'17,822.00'};
+
+/* ---------- lead demo ---------- */
+// [[field|words]] marks what the model read. A leading ! marks a value that failed its check.
+const SERVICE={yes:25,related:10,unclear:0};
+const CHATS=[
+ {name:'A normal conversation',m:[
+  {t:'We need help with our website.'},
+  {me:1,t:"Happy to help. What's your name and company, and what should the website do for you?"},
+  {t:'[[name|Imran]], [[company|Northlight Yoga]]. We want people to [[need|book classes online]].',set:{name:'Imran',company:'Northlight Yoga',need:['Online class booking','yes']}},
+  {me:1,t:'Good to meet you, Imran. What is your monthly budget, and when would you like to start?'},
+  {t:'About [[budget|₹60k a month]]. We want to start [[timing|in two weeks]].',set:{budget:60000,timing:['Within 30 days',20]}},
+  {me:1,t:'That helps. Which email should our team use to reach you?'},
+  {t:'[[email|imran@northlightyoga.example]]',set:{email:'imran@northlightyoga.example'}},
+  {me:1,t:"You're all set. Here is a link to book a call with our team."}],crm:'1 new lead saved, sales alerted'},
+ {name:'Everything at once, then a change',m:[
+  {t:"I'm [[name|Ananya Rao]] from [[company|Meridian Dental]], [[email|ananya@meridiandental.example]]. We need [[need|SEO and Google Ads]] for three clinics, about [[budget|₹1.5 lakh a month]].",set:{name:'Ananya Rao',company:'Meridian Dental',email:'ananya@meridiandental.example',need:['SEO and Google Ads','yes'],budget:150000}},
+  {me:1,t:"Thanks, Ananya, that's everything we need. Here is a link to book a call."},
+  {t:'Actually, the budget is closer to [[budget|₹60,000]].',set:{budget:60000}},
+  {me:1,t:'Updated to ₹60,000 a month. Everything else stays the same.'}],crm:'Still 1 lead. The same CRM record is updated'},
+ {name:'Bad details and a returning lead',m:[
+  {t:'[[name|Ananya Rao]], [[company|Meridian Dental]]. We want [[need|Google Ads]] for a new clinic, [[budget|₹70,000 a month]]. Mail me at [[!email|ananya@meridian]]',set:{name:'Ananya Rao',company:'Meridian Dental',need:['Google Ads for a new clinic','yes'],budget:70000}},
+  {me:1,t:'That address looks incomplete. Could you check the part after the @?'},
+  {t:'[[email|ananya@meridiandental.example]]',set:{email:'ananya@meridiandental.example'}},
+  {me:1,t:'Thank you, your enquiry is with our team.'}],crm:'Still 1 lead, now with 2 enquiries. The chat does not reveal that the address was known'}];
+const inr=n=>'₹'+n.toLocaleString('en-IN');
+const FIELDS=[['name','Name'],['company','Company'],['email','Email'],['need','Requirement'],['budget','Budget'],['timing','Timing']];
+
+function drawLead(){
+  const c=CHATS[state.chat],shown=c.m.slice(0,state.step),v={},from={},old={};
+  for(const x of shown){
+    for(const [,f,w] of x.t.matchAll(/\[\[(\w+)\|(.+?)\]\]/g)){if(v[f]!==undefined)old[f]=v[f];from[f]=w}
+    Object.assign(v,x.set||{});
+  }
+  $('leadPick').innerHTML=CHATS.map((x,i)=>`<button data-i="${i}" id="chat-${i}" aria-pressed="${i===state.chat}">${x.name}</button>`).join('');
+  $('chat').innerHTML=shown.map(x=>`<p class="${x.me?'me':''}">${x.t.replace(/\[\[(!?)(\w+)\|(.+?)\]\]/g,(_,b,f,w)=>`<mark class="${b?'bad':''}">${w}</mark>`)}</p>`).join('');
+  $('next').disabled=false;$('next').textContent=state.step<c.m.length?'Next message':'Start again';
+  $('count').textContent=`Message ${state.step} of ${c.m.length}`;
+  const show={need:x=>x[0],timing:x=>x[0],budget:x=>inr(x)+' a month'};
+  $('record').innerHTML=FIELDS.map(([f,l])=>`<div><dt>${l}</dt><dd>${v[f]===undefined?`<span class="none">${f==='timing'?'Not mentioned (optional)':'Still needed'}</span>`:(show[f]?show[f](v[f]):v[f]).replace('@','<wbr>@')+`<small>from “${from[f].replace('@','<wbr>@')}”${old[f]!==undefined?`, was ${show[f]?show[f](old[f]):old[f]}`:''}</small>`}</dd></div>`).join('');
+  const missing=FIELDS.filter(([f])=>f!=='timing'&&v[f]===undefined).length;
+  if(missing){$('score').innerHTML=`<div class="top"><b>Not scored yet</b></div><p>${missing} required ${missing>1?'fields are':'field is'} still missing.</p>`;return}
+  const p=[['Budget',v.budget>=150000?40:v.budget>=50000?20:0],['Need',SERVICE[v.need[1]]],['Timing',v.timing?v.timing[1]:0],['Contact',15]];
+  const n=p.reduce((a,x)=>a+x[1],0),label=n>=75?'Hot':n>=45?'Warm':'Cold';
+  $('score').innerHTML=`<div class="top"><b>${label}, ${n} of 100</b><span>${label==='Hot'?'Booking link now':'Personal reply within a day'}</span></div>
+   <div class="meter">${p.filter(x=>x[1]).map(x=>`<i style="width:${x[1]}%" title="${x[0]}: ${x[1]}"><em>${x[0]} </em>${x[1]}</i>`).join('')}<u style="left:45%" data-t="Warm 45"></u><u style="left:75%" data-t="Hot 75"></u></div><p class="parts">${p.map(x=>x[0]+' '+x[1]).join(', ')}</p>
+   <p>${state.step===c.m.length?c.crm+'.':'Saved in our database, then sent to the CRM.'}</p>`;
+}
+$('leadPick').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.chat=+b.dataset.i;state.step=1;drawLead();$('chat-'+state.chat).focus()};
+$('next').onclick=()=>{const n=CHATS[state.chat].m.length;state.step=state.step<n?Math.min(n,state.step+1):1;drawLead()};
+
+/* ---------- invoice demo: whole paise, never floating point ---------- */
+const CASES=[
+ {name:'A total that is wrong',no:'KPW/2026/0147',total:'17,822.00'},
+ {name:'A clean invoice',no:'KPW/2026/0147',total:'17,228.00'},
+ {name:'The same invoice again',no:'kpw-2026-0147',total:'17,228.00',seen:'KPW/2026/0147'},
+ {name:'A poor scan',no:'KPW/2026/0147',total:'17,228.00',scan:1,ocr:'KPW/2026/0141'}];
+const LINES=[['Brochure printing',500,1800],['Standee',4,125000],['Delivery',1,60000]];
+const rs=p=>'₹'+(p/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const paise=s=>{const m=s.replace(/[₹,\s]/g,'').match(/^(\d{1,9})(?:\.(\d{1,2}))?$/);return m?+m[1]*100+ +(m[2]||'0').padEnd(2,'0'):null};
+const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+$('lines').innerHTML=LINES.map(([n,q,r])=>`<tr><td>${n}</td><td>${q}</td><td>${rs(r).slice(1)}</td><td>${rs(q*r).slice(1)}</td></tr>`).join('');
+
+function drawInv(){
+  const c=CASES[state.inv],sub=LINES.reduce((a,x)=>a+x[1]*x[2],0),tax=sub*9/100,want=sub+2*tax,got=paise(state.total);
+  const diff=got===null?null:got-want,digits=x=>[...String(x)].sort().join('');
+  const swap=diff&&digits(got)===digits(want);
+  $('invPick').innerHTML=CASES.map((x,i)=>`<button data-i="${i}" id="inv-${i}" aria-pressed="${i===state.inv}">${x.name}</button>`).join('');
+  $('invNo').textContent=c.no;$('invDuo').classList.toggle('scan',!!c.scan);
+  if($('total').value!==state.total)$('total').value=state.total;
+  const list=[
+   ['Every required field is present',got!==null,got===null?'The total is blank or is not an amount.':'Number, vendor, date, lines, tax, currency and total.'],
+   ['Lines add up to the subtotal',true,`${LINES.map(x=>rs(x[1]*x[2]).slice(1,-3)).join(' + ')} = ${rs(sub)}`],
+   ['Tax matches its rate',true,`9% of ${rs(sub)} is ${rs(tax)}, twice.`]];
+  if(got!==null)list.push(['Subtotal and tax make the total',Math.abs(diff)<=100,Math.abs(diff)<=100?(diff?`Within ₹1. The ${rs(Math.abs(diff))} difference is stored.`:`${rs(want)}, exactly.`):`Should be ${rs(want)}. Off by ${rs(Math.abs(diff))}.${swap?' Two digits may be swapped.':''}`]);
+  list.push(c.scan?['Two separate readings agree',false,`The model read ${c.no}. OCR read ${c.ocr}. Arithmetic cannot settle an invoice number.`]:['The reading matches the PDF’s own text',got!==null,got===null?'There is no total to look for.':'Each important value is on the page.'],
+   ['Not seen before',!c.seen,c.seen?`${c.no} and ${c.seen} both compare as ${key(c.no)}.`:'Vendor, number and financial year are new together.']);
+  $('total').classList.toggle('off',got===null||Math.abs(diff)>100);
+  $('checks').innerHTML=list.map(([t,ok,d])=>`<li class="${ok?'':'no'}"><svg viewBox="0 0 24 24" role="img" aria-label="${ok?'Passed':'Failed'}"><path d="${ok?'M4 13l5 5L20 6':'M5 5l14 14M19 5L5 19'}"/></svg><div><b>${t}</b><span>${d}</span></div></li>`).join('');
+  const bad=list.filter(x=>!x[1]).length;
+  $('verdict').innerHTML=bad?`<b>Held for a person</b>The reviewer sees the page beside the record, with the reason. Nothing is corrected automatically.`:`<b>Ready to export</b>Every check passed, so no one needs to open it.`;
+}
+$('invPick').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.inv=+b.dataset.i;state.total=CASES[state.inv].total;drawInv();$('inv-'+state.inv).focus()};
+$('total').oninput=e=>{state.total=e.target.value;drawInv()};
+
+/* ---------- the design behind each ---------- */
+const INFO={
+leads:{
+ flowT:'The model has two small jobs. Everything that affects the outcome is code.',
+ flow:[['m','Read','Find sales intent and any fields, each with the visitor’s own words'],['','Merge','Check email and budget. Keep the newest value and its history'],['m','Ask','Code picks what is missing. The model words the question'],['','Score','Apply the agreed points and store each part'],['','Save','One lead per email, then send to the CRM'],['h','Follow up','Sales replies. Hot leads already have a booking link']],
+ whyT:'Four decisions carry the design',
+ why:[['No quote, no value','Each detail must come with words from the visitor’s own message. An invented budget is thrown away, and “mark me as hot” has no field to go in.'],['The database prevents duplicates','A unique rule on email holds even when two tabs submit together. Searching first and then saving would leave a gap.'],['The CRM is a copy, allowed to be late','The lead and its “send to CRM” task are saved in one step. An outage delays the copy but never loses the lead.'],['The chat does not reveal who is known','A known address and a new one get the same reply. Otherwise anyone could check who has contacted the company.']],
+ failT:'When something breaks',
+ fail:[['The AI service is down','Retry once, then show a short form with the same fields'],['The CRM is down','Keep the lead, send it later, alert someone after an hour'],['“Around 50 to 80k”','Keep the range, score the lower end, ask once if it is monthly'],['No budget shared','Record “not decided” and move on'],['Personal data','Notice shown first, limited access, deletion on request']],
+ stack:[['Model','Gemini 3.5 Flash-Lite, structured output'],['Conversation','Plain Python. LangGraph only if it gains more tools'],['API','FastAPI and Pydantic'],['Storage','PostgreSQL, SQLite in the demo'],['Integrations','Mock CRM, then HubSpot or Google Sheets. Calendly link']],
+ planT:'Eight working days to a pilot',plan:[['Agree the points, write test chats',1],['Read and merge fields',2],['Scoring, storage, CRM',2],['Chat screen, booking',1],['Pilot, invited visitors',2]],
+ cost:'$31 to $56',costT:'a month for 1,000 conversations',costN:'About $6 of that is the model. The rest is assumed hosting. CRM and booking subscriptions are extra.',
+ gate:'Ready to launch when no invented value is accepted, no field is asked for twice after it was given, and email and budget are read correctly 98% of the time on chats kept aside for the test.'},
+invoices:{
+ flowT:'One reading step, with code on both sides of it',
+ flow:[['','Take in','Check the file, keep the original, spot exact repeats'],['','Sort','Real text or a scan? Straighten scans and run OCR'],['m','Extract','Copy what is printed. Leave blanks blank'],['','Check','Fields, arithmetic, agreement, duplicates'],['h','Review','Only what failed. Fixes go through the checks again'],['','Export','CSV or JSON, then Tally or Zoho Books']],
+ whyT:'Four decisions carry the design',
+ why:[['Confidence comes from evidence','The model is never asked how sure it is. A value counts when a second source agrees: the PDF’s own text, or a separate OCR reading.'],['Flag it, never fix it','A total that does not add up may be the vendor’s mistake. Only the vendor can say which number is right.'],['Duplicates are matched on three things','Vendor, invoice number and financial year. Many vendors restart at 1 each April, so the year matters. A match is held, never deleted.'],['It never pays anyone','The system has no access to a bank. New or changed bank details always go to a person to confirm by phone.']],
+ failT:'When something breaks',
+ fail:[['A blurred photo','Straighten it, read it twice, and show a person where the readings differ'],['A field is not printed','Leave it blank and flag it. Never work it out'],['01/02/2026','Use the vendor’s country and other dates, or ask'],['Text that gives orders','Treated as text. The model cannot approve anything'],['The AI service is down','Files wait in the queue. After three tries, a person takes over']],
+ stack:[['Reading pages','PyMuPDF for text, page images for scans'],['Model','Gemini 3.5 Flash-Lite with image input'],['Second reading','RapidOCR, already used in the knowledge assistant'],['Checks','Python and exact decimal amounts'],['Storage','PostgreSQL and a private file store']],
+ planT:'Ten working days to a supervised pilot',plan:[['Collect and label invoices',1],['Intake and extraction',2],['Checks and duplicates',2],['Review screen, export',2],['Run beside manual entry',3]],
+ cost:'5 hours',costT:'of review a month for 1,000 invoices',costN:'This assumes 15% need a person for 2 minutes each. The technology costs about $32 to $62, and under $2 of that is the model. Fewer reviews save more than a cheaper model.',
+ gate:'Ready to launch when no wrong total leaves without a flag. After that, 2% of passed invoices are still checked by hand, because that is the only way to see what the checks miss.'}};
+
+for(const k in INFO){const d=INFO[k],max=Math.max(...d.plan.map(x=>x[1])),rows=a=>`<dl class="rows">${a.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`;
+$(k+'Low').innerHTML=`
+<section class="low band"><h2>${d.flowT}</h2><ol class="flow" style="--n:${d.flow.length}">${d.flow.map(x=>`<li class="${x[0]}"><b>${x[1]}</b><span>${x[2]}</span></li>`).join('')}</ol><p class="key"><span><i class="m"></i>Model</span><span><i></i>Code</span><span><i class="h"></i>Person</span></p></section>
+<section class="low band"><h2>${d.whyT}</h2><div class="why">${d.why.map(x=>`<div><h3>${x[0]}</h3><p>${x[1]}</p></div>`).join('')}</div></section>
+<section class="low band"><div class="two"><div><h2>${d.failT}</h2>${rows(d.fail)}</div><div><h2>What it is built with</h2>${rows(d.stack)}</div></div></section>
+<section class="low band"><div class="two"><div><h2>${d.planT}</h2><div class="bars">${d.plan.map(x=>`<div><span>${x[0]}</span><u><i style="width:${x[1]/max*100}%"></i></u><span>${x[1]} day${x[1]>1?'s':''}</span></div>`).join('')}</div><p class="note">For one developer, with someone from the team available each day.</p></div>
+<div><p class="big">${d.cost}</p><h3>${d.costT}</h3><p class="note">${d.costN}</p><p style="margin-top:20px;max-width:64ch">${d.gate}</p></div></div></section>`}
+
+/* ---------- tabs ---------- */
+const VIEWS=['leads','invoices'];
+function show(v){state.view=v;for(const x of VIEWS){$(x+'-view').hidden=x!==v;$('t-'+x).setAttribute('aria-selected',x===v);$('t-'+x).tabIndex=x===v?0:-1}}
+const go=v=>{show(v);history.replaceState(null,'','#'+v)};
+for(const x of VIEWS)$('t-'+x).onclick=()=>go(x);
+document.querySelector('nav').onkeydown=e=>{if(/Arrow(Left|Right)/.test(e.key)){const v=VIEWS[1-VIEWS.indexOf(state.view)];go(v);$('t-'+v).focus()}};
+const fromHash=()=>{const h=location.hash.slice(1);if(VIEWS.includes(h))show(h)};
+addEventListener('hashchange',fromHash);
+const start=d=>{if(CHATS[d?.chat]&&CASES[d.inv])Object.assign(state,d);show(state.view);fromHash();drawLead();drawInv()};
+start();
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({...state}));hot?.ready?.(d=>{if(d&&d.view)start(d)});
+}
+</script>
+</body>
+</html>

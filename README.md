@@ -5,6 +5,15 @@ Answers questions from company documents, with sources. Statements it cannot mat
 - [DESIGN.md](DESIGN.md): the design on one page
 - [ARCHITECTURE.md](ARCHITECTURE.md): every decision, the pipelines, tests and limits
 
+This repository holds the working prototype for Project 2, and the plans for the other two projects:
+
+| Folder | What is in it |
+| :--- | :--- |
+| [showcase](showcase) | An interactive tour of this assistant, with recorded runs. Download the repository and open `showcase/index.html` in a browser |
+| [deck](deck) | [Presentation](deck/Implementation_Presentation.pdf) for Project 1, lead qualification, and Project 3, invoice processing |
+| [docs](docs) | Full designs for [lead qualification](docs/ARCHITECTURE_LEAD_QUALIFICATION.md) and [invoice processing](docs/ARCHITECTURE_INVOICE_PROCESSING.md). Design only, not built |
+| [showcase-plans](showcase-plans) | Those two designs on one page. Open `showcase-plans/index.html` |
+
 ## Set up (Windows PowerShell, Python 3.11)
 
 ```powershell

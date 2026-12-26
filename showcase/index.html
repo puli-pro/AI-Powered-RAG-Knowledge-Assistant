@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RAG assistant showcase</title>
+<meta name="claude:search" content="A full-screen, interactive explainer of a document question-answering system (RAG). The whole architecture is drawn on one screen in five coloured stages. Play a document or a question moving through it, follow recorded runs step by step, try experiments on each concept and read the test results.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <nav id="nav" aria-label="Sections"></nav>
+  <div class="tools"><button id="theme" type="button">Dark</button><button id="present" type="button" aria-pressed="false" title="Fullscreen. Arrow keys change the step, Page Up and Page Down change the section.">Present</button></div>
+</header>
+<main id="main" tabindex="-1"></main>
+<noscript><p style="padding:24px">This page needs JavaScript to show the recorded runs.</p></noscript>
+<script src="trace.js"></script>
+<script src="content.js"></script>
+<script src="system.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
